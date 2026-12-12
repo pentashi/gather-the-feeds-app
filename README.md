@@ -1,78 +1,90 @@
 # Receipts
 
-Dubai food discovery backed by real social posts. Built with Next.js App Router,
-TypeScript, Tailwind CSS, and shadcn/ui.
+**Dubai food discovery with receipts.** Instead of relying on star ratings or generic “Top 10” lists, find spots ranked by recent creator activity and see the original posts behind each ranking.
 
-## Local development
+[Live demo](https://receipts-six-tan.vercel.app) · [Explore Burgers](https://receipts-six-tan.vercel.app/results?category=burgers) · [Compare two spots](https://receipts-six-tan.vercel.app/compare?venue=houseofbun.ae&venue=bossmansburgrfactory)
 
-Use Node.js 20.19 or newer.
+Built at **Gather the Feeds Dubai 2026** with Devin, Oriane, and Mobbin.
+
+## Screenshots
+
+![Burgers results on desktop with ranked venue receipts and original post evidence](docs/screenshots/burgers-desktop.webp)
+
+| What people say · mobile | Shortlist · mobile |
+| --- | --- |
+| ![A verbatim creator quote, comment coverage and clip excerpts on a burger receipt](docs/screenshots/creator-evidence-mobile.webp) | ![Saved venues and their changes since saving](docs/screenshots/shortlist-mobile.webp) |
+
+![Two burger venues compared side by side, including crowd mood and top clips](docs/screenshots/compare-desktop.webp)
+
+## Features
+
+- **Ranked receipts.** Browse 13 selected Dubai spots across matcha, burgers, and brunch. Each receipt shows views, distinct creators, the latest post date, and links to the original clips.
+- **What people say.** Read attributed, verbatim creator quotes and clip excerpts from spoken transcripts or captions. Comment totals show how many clips contributed counts. Crowd mood shows the share of scored clips with positive Oriane comment sentiment—not the share of individual comments. Missing sentiment is omitted.
+- **Compare.** Pick two or three venues to compare hype, views, creators, recency, platform mix, top clips, and available crowd mood.
+- **Shortlist.** Save spots in your browser and see how views, clip count, and the latest post have changed relative to when you saved them.
+- **Typed search.** Find an approved venue by name or handle, or search one of the three categories. Unsupported terms show category suggestions without calling Oriane.
+
+## How it works
+
+**No mock social content.** Every post comes from Oriane with its real creator handle, platform, view count, publication date, and original URL. The public demo serves previously fetched data and shows its age; it is not a live feed.
+
+1. **Fetch.** For each venue, merge up to 20 most-viewed and 20 most-recent Oriane results from the basic projection. Use the default projection for up to three top clips to enrich thumbnails and evidence.
+2. **Match.** Apply the venue-specific name, handle, and Dubai rules in [`data/spots.json`](data/spots.json). Extra rules disambiguate hotel brunches and Brunch & Cake and filter multi-venue roundups for Maxzi. Deduplicate by platform and native post ID, preserve cross-posts, and count known creator aliases once. Venue and organizer accounts do not count as independent creators.
+3. **Rank.** A venue needs at least two clips and two distinct creators. Hype is `Σ views × 0.5^(ageDays/30)`: a clip’s contribution halves every 30 days.
+4. **Cache.** On a persistent Node host, category visits can refresh the six-hour disk cache. Warm reads and Compare and Shortlist reads do not call Oriane. A cache miss on an approved venue search can trigger a refresh, capped at five live lookups per session. The app enforces a 6,060-credit ceiling per persistent ledger.
+
+### Data and privacy
+
+The checked-in snapshot contains normalized public clip metadata, selected public excerpts, available comment counts and sentiment, and fetch timestamps. It does not include creator emails or bios, raw API responses, session counters, billing ledgers, or credentials. Shortlist saves are local to the current browser.
+
+## Tech stack
+
+Next.js App Router · React · TypeScript · Tailwind CSS · shadcn/ui · Oriane REST API · Vercel
+
+```text
+data/          Approved venues, creator aliases, and the deployment snapshot
+docs/          Production screenshots
+scripts/       Cache prewarm, Oriane probe, and session reset
+src/app/       Home, Results, Compare, and Shortlist routes
+src/components/ Receipt UI, clip evidence, and browser controls
+src/lib/       Oriane client, matching, ranking, caching, and tests
+```
+
+## Getting started
+
+Use **Node.js 24 LTS** and npm. For live fetching, create an Oriane API key and set `ORIANE_API_KEY` in the ignored `.env.local` file.
 
 ```sh
 npm ci
 cp .env.example .env.local
+# Set ORIANE_API_KEY in .env.local before prewarming.
 npm run receipts:prewarm
 npm run dev
 ```
 
-Set `ORIANE_API_KEY` in the environment or ignored `.env.local` before
-pre-warming. Open [localhost:3000](http://localhost:3000) for Home or
-[/results?category=burgers](http://localhost:3000/results?category=burgers)
-for sample navigation. Run `npm test`, `npm run lint` and `npm run build`.
+Open [http://localhost:3000](http://localhost:3000). Prewarming makes billable Oriane requests where the cache needs refreshing. To try the bundled snapshot without a key or prewarming, run `VERCEL=1 npm run dev` instead.
 
-## Cache and credit budget
+```sh
+npm test
+npm run lint
+npm run build
+```
 
-`data/spots.json` contains the approved venue list and matching rules. The
-server writes normalized snapshots, lookup counters and its credit ledger to
-`.receipts-cache/` (or `RECEIPTS_CACHE_DIR`). Run the pre-warm script and the
-app with the same persistent, writable directory. The six-hour cache is refreshed
-on category visits after expiry. Warm reads incur
-no credits. Each venue merges the top 20 most-viewed and 20 most-recent basic
-results, deduped by platform and native post ID; only the top three matched clips
-use default projection. Typed search supports the three categories and approved
-venue names or handles only. It reuses the same venue cache; an approved venue
-missing from the cache can trigger one of five live lookups per session.
-A successful response reconciles the reserved request cost against
-Oriane's reported credits; an ambiguous failure keeps the reservation.
-Use one shared cache directory for all processes spending against the 6,060
-credit cap (4,696 already accounted for plus 60% of the 2,274-credit remaining
-wallet balance, rounded down). If a process is terminated mid-write, verify it is no longer running
-before removing the directory's `write.lock`; preserve `ledger.json`.
+| Environment variable | Purpose |
+| --- | --- |
+| `ORIANE_API_KEY` | Server-only key for live fetches and prewarming. Not required in snapshot mode. |
+| `RECEIPTS_CACHE_DIR` | Optional persistent writable cache directory. Defaults to `.receipts-cache`. Share it across processes using the same credit ledger. |
+| `VERCEL` | Vercel sets this automatically when system environment variables are enabled. `1` selects read-only snapshot mode. |
 
-To reset a single test session from the server shell, run
-`node --conditions=react-server --import tsx scripts/reset-receipts-session.ts <session-file-hash>`
-using the 64-character hash in its `session-<hash>.json` cache filename.
-There is no browser endpoint for resetting counters; the wallet ledger is unchanged.
+For local testing, `node --conditions=react-server --import tsx scripts/reset-receipts-session.ts <session-file-hash>` resets one session counter using the hash from its cache filename. It does not reset the credit ledger.
 
-### Deploying on Vercel
+### Deploy to Vercel
 
-Import this repository in Vercel as a Next.js project. With Vercel's system
-environment variable `VERCEL=1`, the app serves the checked-in
-`data/receipts-snapshot.json` for all 13 approved venues, without filesystem
-writes or live API calls. The snapshot contains only public Oriane clip
-metadata and cache timestamps. It does not contain session counters, a
-credit ledger, or credentials. The cache-age badge reflects when the data
-was fetched; there is no automatic refresh on Vercel. To update the
-deployment's data, refresh the cache on a persistent Node server with the
-server-side `ORIANE_API_KEY`, update the sanitized snapshot, and redeploy.
-`ORIANE_API_KEY` is not required for Vercel's read-only snapshot mode.
+Import the repository as a Next.js project and leave Vercel’s system environment variables enabled. In snapshot mode, the app serves [`data/receipts-snapshot.json`](data/receipts-snapshot.json) without disk writes or Oriane requests. There’s no automatic refresh on Vercel: to update the demo data, refresh the cache on a persistent Node host, update the sanitized snapshot, and redeploy.
 
-Results use the list hierarchy from [Keeta](https://mobbin.com/screens/72f3f4f3-a0cc-421d-8f75-ce7e0e8153c1)
-and the itemized totals from [Snoonu](https://mobbin.com/screens/00e64379-f0ce-4a44-81cb-025f77fdec13).
-Compare follows [Trulia's side-by-side flow](https://mobbin.com/explore/flows/8be18bf9-16df-46c1-8d5b-79d8c7438c03),
-and Shortlist takes cues from [Airbnb Wishlists](https://mobbin.com/explore/flows/413b845d-b42d-41bf-9e02-75fc84b52561).
-Compare two or three approved venues from Results. Save venues to Shortlist to track changes against a saved snapshot.
-Both screens read the existing disk cache without calling Oriane; selections and saves are stored in the browser.
+## Credits
 
-## Integrations
-
-- [Oriane MCP](https://connect.oriane.xyz/mcp) uses an Oriane API key as a
-  Bearer token. All social content must come from Oriane and include its real
-  creator handle, platform, view count, and publication date.
-- The server-side Oriane service uses the [REST content search API](https://connect.oriane.xyz/rest/docs).
-  With `ORIANE_API_KEY` set, run `npm run oriane:probe -- "Dubai matcha"`
-  to print the raw response and normalized items from a one-result query.
-- [Mobbin MCP](https://api.mobbin.com/mcp) requires an authorized OAuth
-  connection. Use Mobbin to find real UI flows and screens before building
-  product components.
-
-Keep credentials in `.env.local`; do not commit them.
+- [Gather the Feeds](https://luma.com/8p0642a0) — Dubai hackathon.
+- [Devin](https://devin.ai/) — implementation.
+- [Oriane](https://connect.oriane.xyz/rest/docs) — social discovery and post metadata.
+- [Mobbin](https://mobbin.com/) — [Keeta](https://mobbin.com/screens/72f3f4f3-a0cc-421d-8f75-ce7e0e8153c1) for ranked-list hierarchy, [Snoonu](https://mobbin.com/screens/00e64379-f0ce-4a44-81cb-025f77fdec13) for itemized totals, [Trulia](https://mobbin.com/explore/flows/8be18bf9-16df-46c1-8d5b-79d8c7438c03) for side-by-side comparison, and [Airbnb](https://mobbin.com/explore/flows/413b845d-b42d-41bf-9e02-75fc84b52561) for Shortlist.
