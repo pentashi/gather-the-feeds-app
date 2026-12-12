@@ -1,6 +1,6 @@
-# Gather the Feeds
+# Receipts
 
-Foundation for the Dubai hackathon app, built with Next.js App Router,
+Dubai food discovery backed by real social posts. Built with Next.js App Router,
 TypeScript, Tailwind CSS, and shadcn/ui.
 
 ## Local development
@@ -10,11 +10,30 @@ Use Node.js 20.19 or newer.
 ```sh
 npm ci
 cp .env.example .env.local
+npm run receipts:prewarm
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Run `npm run lint` and
-`npm run build` before committing changes.
+Set `ORIANE_API_KEY` in the environment or ignored `.env.local` before
+pre-warming. Open [localhost:3000](http://localhost:3000) for Home or
+[/results?category=burgers](http://localhost:3000/results?category=burgers)
+for sample navigation. Run `npm test`, `npm run lint` and `npm run build`.
+
+## Cache and credit budget
+
+`data/spots.json` contains the approved venue list and matching rules. The
+server writes normalized snapshots, lookup counters and its credit ledger to
+`.receipts-cache/` (or `RECEIPTS_CACHE_DIR`). Run the pre-warm script and the
+app with the same persistent, writable directory. The six-hour cache is refreshed
+on a category visit or explicit typed lookup after expiry. Warm reads incur
+no credits. A successful response reconciles the reserved request cost against
+Oriane's reported credits; an ambiguous failure keeps the reservation.
+Use one shared cache directory for all processes spending against the 4,700
+credit cap. If a process is terminated mid-write, verify it is no longer running
+before removing the directory's `write.lock`; preserve `ledger.json`.
+
+Results use the list hierarchy from [Keeta](https://mobbin.com/screens/72f3f4f3-a0cc-421d-8f75-ce7e0e8153c1)
+and the itemized totals from [Snoonu](https://mobbin.com/screens/00e64379-f0ce-4a44-81cb-025f77fdec13).
 
 ## Integrations
 

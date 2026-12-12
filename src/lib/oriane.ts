@@ -34,6 +34,7 @@ export interface OrianeRawVideoResult {
   thumbnailMediaUrl: string | null;
   caption: string | null;
   title: string | null;
+  mentions?: { profileHandle?: string }[];
   media: { type: "image" | "video"; transcript: string | null }[];
 }
 
@@ -130,6 +131,29 @@ export async function searchSocialVideosWithRaw(
   query: string,
   options?: { limit: number },
 ): Promise<{ raw: unknown; items: SocialVideoItem[] }> {
+  const text = query.trim();
+  if (!text) throw new Error("Oriane search requires a non-empty query.");
+  const textMatch = { includesFuzzy: { values: [text] } };
+  const { raw, rows } = await searchOrianeContents({
+    filters: { format: { includes: ["video"] } },
+    queries: [
+      { operator: "or", filters: { caption: textMatch, transcript: textMatch } },
+    ],
+  }, "default", options?.limit);
+  return { raw, items: rows.map(normalizeOrianeVideo).filter((item) => item !== undefined) };
+}
+
+type Query = {
+  operator?: "and" | "or";
+  filters?: Record<string, unknown>;
+  queries?: Query[];
+};
+
+export async function searchOrianeContents(
+  query: Query,
+  projection: "basic" | "default",
+  limit?: number,
+) {
   const key = process.env.ORIANE_API_KEY?.trim();
   if (!key) {
     throw new Error(
@@ -137,13 +161,9 @@ export async function searchSocialVideosWithRaw(
     );
   }
 
-  const text = query.trim();
-  if (!text) throw new Error("Oriane search requires a non-empty query.");
-
-  const textMatch = { includesFuzzy: { values: [text] } };
   const url = new URL(searchEndpoint);
-  url.searchParams.set("projection", "default");
-  if (options) url.searchParams.set("limit", String(options.limit));
+  url.searchParams.set("projection", projection);
+  if (limit !== undefined) url.searchParams.set("limit", String(limit));
 
   const response = await fetch(url, {
     method: "POST",
@@ -153,30 +173,24 @@ export async function searchSocialVideosWithRaw(
       Accept: "application/json",
     },
     cache: "no-store",
-    body: JSON.stringify({
-      operator: "and",
-      filters: { format: { includes: ["video"] } },
-      queries: [
-        { operator: "or", filters: { caption: textMatch, transcript: textMatch } },
-      ],
-    }),
+    signal: AbortSignal.timeout(12_000),
+    body: JSON.stringify({ operator: "and", ...query }),
   });
 
   if (!response.ok) {
     throw new Error(`Oriane content search failed (HTTP ${response.status}).`);
   }
 
-  const raw: { data?: { results?: OrianeRawVideoResult[] } } | null =
+  const raw: {
+    data?: { results?: OrianeRawVideoResult[] };
+    metadata?: { creditsConsumed?: number };
+  } | null =
     await response.json();
   if (!Array.isArray(raw?.data?.results)) {
     throw new Error("Oriane content search response is missing data.results.");
   }
 
-  const items = raw.data.results
-    .map(normalizeOrianeVideo)
-    .filter((item) => item !== undefined);
-
-  return { raw, items };
+  return { raw, rows: raw.data.results, credits: raw.metadata?.creditsConsumed };
 }
 
 export async function searchSocialVideos(

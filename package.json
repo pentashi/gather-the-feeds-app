@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "oriane:probe": "tsx --conditions=react-server scripts/oriane-probe.ts"
+    "oriane:probe": "tsx --conditions=react-server scripts/oriane-probe.ts",
+    "receipts:prewarm": "tsx --conditions=react-server scripts/prewarm.ts",
+    "test": "tsx --test src/lib/receipt-model.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

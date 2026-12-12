@@ -1,0 +1,276 @@
+[
+  {
+    "name": "Matcha16",
+    "handle": "matcha16.dxb",
+    "category": "matcha",
+    "matching": {
+      "terms": [
+        "Matcha16",
+        "matcha 16"
+      ],
+      "city": "Dubai",
+      "excludeCreators": [
+        "matcha16.dxb",
+        "doggie_adventures_uae",
+        "fosc.art"
+      ],
+      "creatorAliases": {},
+      "keepCrossPosts": true
+    }
+  },
+  {
+    "name": "Koncrete",
+    "handle": "koncretespace",
+    "category": "matcha",
+    "matching": {
+      "terms": [
+        "Koncrete"
+      ],
+      "city": "Dubai",
+      "excludeCreators": [
+        "koncretespace",
+        "lex.chessclub"
+      ],
+      "creatorAliases": {},
+      "keepCrossPosts": true
+    }
+  },
+  {
+    "name": "MR JADE Coffee",
+    "handle": "mrjadecoffee",
+    "category": "matcha",
+    "matching": {
+      "terms": [
+        "MR JADE Coffee",
+        "mr jade"
+      ],
+      "city": "Dubai",
+      "excludeCreators": [
+        "mrjadecoffee"
+      ],
+      "creatorAliases": {},
+      "keepCrossPosts": true
+    }
+  },
+  {
+    "name": "Community Matcha + Coffee",
+    "handle": "communitymatchacoffee",
+    "category": "matcha",
+    "tag": "pop-up",
+    "matching": {
+      "terms": [
+        "Community Matcha + Coffee",
+        "community matcha"
+      ],
+      "city": "Dubai",
+      "cityTerms": ["Alserkal Avenue", "Al Serkal Avenue"],
+      "localPopUp": { "starts": "2026-12-01", "ends": "2027-01-01" },
+      "cacheRevision": "popup",
+      "excludeCreators": [
+        "communitymatchacoffee",
+        "khaleejiweddings"
+      ],
+      "creatorAliases": {
+        "yasminesays": "yasmine_says"
+      },
+      "keepCrossPosts": true,
+      "requiredAny": ["matcha", "latte"]
+    }
+  },
+  {
+    "name": "House of Bun",
+    "handle": "houseofbun.ae",
+    "category": "burgers",
+    "matching": {
+      "terms": [
+        "House of Bun",
+        "هاوس أوف بان"
+      ],
+      "city": "Dubai",
+      "excludeCreators": [
+        "houseofbun.ae",
+        "loai_alhariri"
+      ],
+      "creatorAliases": {
+        "twins.dubai.tiktok": "twins.dubai"
+      },
+      "keepCrossPosts": true
+    }
+  },
+  {
+    "name": "Bossman's Burgr Factory",
+    "handle": "bossmansburgrfactory",
+    "category": "burgers",
+    "matching": {
+      "terms": [
+        "Bossman's Burgr Factory",
+        "bossmans burgr factory",
+        "bossman’s burgr factory"
+      ],
+      "city": "Dubai",
+      "excludeCreators": [
+        "bossmansburgrfactory"
+      ],
+      "creatorAliases": {
+        "iambiggroove": "biggroove"
+      },
+      "keepCrossPosts": true
+    }
+  },
+  {
+    "name": "FLIP Smash Burgers",
+    "handle": "flipsmashburgers",
+    "category": "burgers",
+    "matching": {
+      "terms": [
+        "FLIP Smash Burgers",
+        "flip smash burger",
+        "flip smash"
+      ],
+      "city": "Dubai",
+      "excludeCreators": [
+        "flipsmashburgers"
+      ],
+      "creatorAliases": {},
+      "keepCrossPosts": true
+    }
+  },
+  {
+    "name": "Maxzi The Good Food Shop",
+    "handle": "maxzithegoodfoodshop",
+    "category": "burgers",
+    "firstSwapIfNoisy": true,
+    "matching": {
+      "terms": [
+        "Maxzi The Good Food Shop",
+        "maxzi"
+      ],
+      "city": "Dubai",
+      "excludeCreators": [
+        "maxzithegoodfoodshop",
+        "spinneysuae"
+      ],
+      "cacheRevision": "refined",
+      "creatorAliases": {},
+      "keepCrossPosts": true,
+      "requiredAny": ["burger", "burgers", "smash", "smashburger", "wagyu"]
+    }
+  },
+  {
+    "name": "Beach Bar & Grill (Agrabah Brunch)",
+    "handle": "agrabahbrunchdubai",
+    "category": "brunch",
+    "matching": {
+      "terms": [
+        "Beach Bar & Grill (Agrabah Brunch)",
+        "agrabah brunch",
+        "agrabah family brunch"
+      ],
+      "city": "Dubai",
+      "excludeCreators": [
+        "agrabahbrunchdubai",
+        "familybrunchdubai",
+        "ooroyalmirage",
+        "1magicphil"
+      ],
+      "creatorAliases": {
+        "thepoppyowen": "poppyowen"
+      },
+      "keepCrossPosts": true,
+      "requiredAny": [
+        "agrabah"
+      ]
+    }
+  },
+  {
+    "name": "Mina's Kitchen (Bubbalicious)",
+    "handle": "minaskitchen_dxb",
+    "category": "brunch",
+    "matching": {
+      "terms": [
+        "Mina's Kitchen (Bubbalicious)",
+        "mina’s kitchen",
+        "mina's kitchen",
+        "bubbalicious"
+      ],
+      "city": "Dubai",
+      "excludeCreators": [
+        "minaskitchen_dxb",
+        "westindubai"
+      ],
+      "creatorAliases": {},
+      "keepCrossPosts": true,
+      "requiredAny": [
+        "brunch",
+        "bubbalicious",
+        "the roast"
+      ]
+    }
+  },
+  {
+    "name": "Brunch & Cake",
+    "handle": "brunchandcake",
+    "category": "brunch",
+    "matching": {
+      "terms": [
+        "Brunch & Cake",
+        "brunch and cake"
+      ],
+      "city": "Dubai",
+      "excludeCreators": [
+        "brunchandcake",
+        "brunchandcake.esp"
+      ],
+      "cacheRevision": "refined",
+      "creatorAliases": {},
+      "keepCrossPosts": true,
+      "exactNameWithCityOrMention": true
+    }
+  },
+  {
+    "name": "Palm Kitchen (Carnival Brunch)",
+    "handle": "tajpalmdubai",
+    "category": "brunch",
+    "matching": {
+      "terms": [
+        "Palm Kitchen (Carnival Brunch)",
+        "palm kitchen",
+        "carnival brunch"
+      ],
+      "city": "Dubai",
+      "excludeCreators": [
+        "tajpalmdubai",
+        "sheratonjumeirah"
+      ],
+      "cacheRevision": "refined",
+      "creatorAliases": {},
+      "keepCrossPosts": true,
+      "requiredAny": [
+        "palm kitchen",
+        "brunch"
+      ]
+    }
+  },
+  {
+    "name": "Jumeirah Al Qasr Brunch",
+    "handle": "jumeirahalqasr",
+    "category": "brunch",
+    "matching": {
+      "terms": [
+        "Jumeirah Al Qasr Brunch",
+        "al qasr brunch",
+        "jumeirah al qasr"
+      ],
+      "city": "Dubai",
+      "excludeCreators": [
+        "jumeirahalqasr"
+      ],
+      "creatorAliases": {},
+      "keepCrossPosts": true,
+      "requiredAny": [
+        "al qasr brunch",
+        "brunch"
+      ]
+    }
+  }
+]
