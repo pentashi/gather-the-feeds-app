@@ -1,7 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import deploymentSnapshot from "../../data/receipts-snapshot.json";
 import { classifyTypedQuery, cleanQuery, matchesVenue, mergePosts, resolveVenue, summarize, venues, type Clip } from "./receipt-model";
 import { sinceSaved, toggleCompared, venueSummary } from "./venue-board";
+
+test("bundles public clip metadata for every approved venue without ledger or session data", () => {
+  const snapshots = deploymentSnapshot as Record<string, { fetchedAt: number; clips: Clip[] }>;
+  assert.deepEqual(Object.keys(snapshots).sort(), venues.map(({ handle }) => handle).sort());
+  for (const venue of venues) {
+    const snapshot = snapshots[venue.handle];
+    assert.deepEqual(Object.keys(snapshot).sort(), ["clips", "fetchedAt"]);
+    const receipt = summarize(snapshot.clips, snapshot.fetchedAt, venue);
+    assert(receipt.clips.length >= 2 && receipt.creatorCount >= 2, venue.name);
+    for (const clip of snapshot.clips) {
+      assert.deepEqual(Object.keys(clip).sort(), ["creatorHandle", "id", "platform", "postedAt", "thumbnail", "url", "views"]);
+      assert.equal(new URL(clip.url).hostname, `www.${clip.platform}.com`);
+      if (clip.thumbnail) assert.equal(new URL(clip.thumbnail).hostname, "social-catalog-static.oriane.xyz");
+    }
+  }
+});
 
 test("uses the approved seed and its matching exceptions", () => {
   assert.equal(venues.length, 13);

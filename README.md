@@ -43,6 +43,19 @@ To reset a single test session from the server shell, run
 using the 64-character hash in its `session-<hash>.json` cache filename.
 There is no browser endpoint for resetting counters; the wallet ledger is unchanged.
 
+### Deploying on Vercel
+
+Import this repository in Vercel as a Next.js project. With Vercel's system
+environment variable `VERCEL=1`, the app serves the checked-in
+`data/receipts-snapshot.json` for all 13 approved venues, without filesystem
+writes or live API calls. The snapshot contains only public Oriane clip
+metadata and cache timestamps. It does not contain session counters, a
+credit ledger, or credentials. The cache-age badge reflects when the data
+was fetched; there is no automatic refresh on Vercel. To update the
+deployment's data, refresh the cache on a persistent Node server with the
+server-side `ORIANE_API_KEY`, update the sanitized snapshot, and redeploy.
+`ORIANE_API_KEY` is not required for Vercel's read-only snapshot mode.
+
 Results use the list hierarchy from [Keeta](https://mobbin.com/screens/72f3f4f3-a0cc-421d-8f75-ce7e0e8153c1)
 and the itemized totals from [Snoonu](https://mobbin.com/screens/00e64379-f0ce-4a44-81cb-025f77fdec13).
 Compare follows [Trulia's side-by-side flow](https://mobbin.com/explore/flows/8be18bf9-16df-46c1-8d5b-79d8c7438c03),

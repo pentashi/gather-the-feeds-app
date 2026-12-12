@@ -4,6 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rmdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import deploymentSnapshot from "../../data/receipts-snapshot.json";
 import { normalizeOrianeVideo, searchOrianeContents, type OrianeRawVideoResult } from "./oriane";
 import { matchesVenue, mergePosts, summarize, venues, type Category, type Clip, type Receipt, type Snapshot, type Venue } from "./receipt-model";
 import { venueSummary } from "./venue-board";
@@ -161,10 +162,18 @@ async function collect(venue: Venue) {
 }
 
 type Entry = { fetchedAt: number; receipt: Receipt };
+const bundledVenues = deploymentSnapshot as Record<string, { fetchedAt: number; clips: Clip[] } | undefined>;
+const readOnlyDeployment = process.env.VERCEL === "1";
 
 function venueKey(venue: Venue) {
   return "venue-v3-" + hash(venue.handle) +
     (venue.matching.cacheRevision ? "-" + venue.matching.cacheRevision : "");
+}
+
+async function readVenue(venue: Venue): Promise<Entry | null> {
+  if (!readOnlyDeployment) return read<Entry>(venueKey(venue));
+  const entry = bundledVenues[venue.handle];
+  return entry ? { fetchedAt: entry.fetchedAt, receipt: summarize(entry.clips, Date.now(), venue) } : null;
 }
 
 export async function cachedVenueSummaries(handles: string[]) {
@@ -172,7 +181,7 @@ export async function cachedVenueSummaries(handles: string[]) {
   const summaries = await Promise.all(handles.map(async (handle) => {
     const venue = venues.find((spot) => spot.handle === handle);
     if (!venue) return null;
-    const entry = await read<Entry>(venueKey(venue));
+    const entry = await readVenue(venue);
     return entry?.receipt.clips.length ? venueSummary(summarize(entry.receipt.clips, now, venue), handle) : null;
   }));
   return summaries.filter((entry) => entry !== null);
@@ -180,7 +189,11 @@ export async function cachedVenueSummaries(handles: string[]) {
 
 async function refreshVenue(venue: Venue, session?: string) {
   const key = venueKey(venue);
-  const cached = await read<Entry>(key);
+  const cached = await readVenue(venue);
+  if (readOnlyDeployment) {
+    if (cached) return cached;
+    throw new Error("Venue missing from deployed snapshot.");
+  }
   if (cached && (session || fresh(cached))) return cached;
   try {
     return await locked(async () => {
@@ -216,7 +229,7 @@ export async function categorySnapshot(category: Category): Promise<Snapshot> {
 }
 
 export async function searchSnapshot(venue: Venue): Promise<Snapshot | null> {
-  const cached = await read<Entry>(venueKey(venue));
+  const cached = await readVenue(venue);
   return cached && {
     fetchedAt: cached.fetchedAt,
     receipts: cached.receipt.clips.length ? [summarize(cached.receipt.clips, Date.now(), venue)] : [],
