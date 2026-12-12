@@ -14,7 +14,6 @@
         "doggie_adventures_uae",
         "fosc.art"
       ],
-      "creatorAliases": {},
       "keepCrossPosts": true
     }
   },
@@ -31,7 +30,6 @@
         "koncretespace",
         "lex.chessclub"
       ],
-      "creatorAliases": {},
       "keepCrossPosts": true,
       "rejectAny": ["NikeSKIMS", "Nike SKIMS"]
     }
@@ -50,7 +48,6 @@
       "excludeCreators": [
         "mrjadecoffee"
       ],
-      "creatorAliases": {},
       "keepCrossPosts": true
     }
   },
@@ -72,9 +69,6 @@
         "communitymatchacoffee",
         "khaleejiweddings"
       ],
-      "creatorAliases": {
-        "yasminesays": "yasmine_says"
-      },
       "keepCrossPosts": true,
       "requiredAny": ["matcha", "latte"]
     }
@@ -93,9 +87,6 @@
         "houseofbun.ae",
         "loai_alhariri"
       ],
-      "creatorAliases": {
-        "twins.dubai.tiktok": "twins.dubai"
-      },
       "keepCrossPosts": true
     }
   },
@@ -113,9 +104,6 @@
       "excludeCreators": [
         "bossmansburgrfactory"
       ],
-      "creatorAliases": {
-        "iambiggroove": "biggroove"
-      },
       "keepCrossPosts": true
     }
   },
@@ -130,10 +118,11 @@
         "flip smash"
       ],
       "city": "Dubai",
+      "localName": { "name": "Flip", "area": "Al Mizhar" },
+      "discoveryIds": ["cnt_9eb0ecfe5ccf8e2a71a9c6721851"],
       "excludeCreators": [
         "flipsmashburgers"
       ],
-      "creatorAliases": {},
       "keepCrossPosts": true
     }
   },
@@ -153,9 +142,15 @@
         "spinneysuae"
       ],
       "cacheRevision": "refined",
-      "creatorAliases": {},
       "keepCrossPosts": true,
-      "requiredAny": ["burger", "burgers", "smash", "smashburger", "wagyu"]
+      "requiredAny": ["burger", "burgers", "smash", "smashburger", "wagyu"],
+      "focusedCoverage": {
+        "roundupTerms": ["Dubai Burger Championship"],
+        "otherVenues": [
+          ["One Life", "@onelifedxb"], ["Eleven Green", "@elevengreen.uae"],
+          ["Pickl"], ["SALT"], ["High Joint"], ["Hundred Burgers"], ["La Birria Bar"], ["Burger and Beyond"]
+        ]
+      }
     }
   },
   {
@@ -175,9 +170,6 @@
         "ooroyalmirage",
         "1magicphil"
       ],
-      "creatorAliases": {
-        "thepoppyowen": "poppyowen"
-      },
       "keepCrossPosts": true,
       "requiredAny": [
         "agrabah"
@@ -200,7 +192,6 @@
         "minaskitchen_dxb",
         "westindubai"
       ],
-      "creatorAliases": {},
       "keepCrossPosts": true,
       "requiredAny": [
         "brunch",
@@ -224,7 +215,6 @@
         "brunchandcake.esp"
       ],
       "cacheRevision": "refined",
-      "creatorAliases": {},
       "keepCrossPosts": true,
       "exactNameWithCityOrMention": true
     }
@@ -245,7 +235,6 @@
         "sheratonjumeirah"
       ],
       "cacheRevision": "refined",
-      "creatorAliases": {},
       "keepCrossPosts": true,
       "requiredAny": [
         "palm kitchen",
@@ -267,7 +256,6 @@
       "excludeCreators": [
         "jumeirahalqasr"
       ],
-      "creatorAliases": {},
       "keepCrossPosts": true,
       "requiredAny": [
         "al qasr brunch",

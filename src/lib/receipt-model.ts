@@ -1,4 +1,5 @@
 import approvedSpots from "../../data/spots.json";
+import creatorAliases from "../../data/creator-aliases.json";
 
 export const categories = ["matcha", "burgers", "brunch"] as const;
 export type Category = (typeof categories)[number];
@@ -29,11 +30,13 @@ export interface Venue {
     verifiedLocalHandle?: boolean;
     cacheRevision?: string;
     excludeCreators: string[];
-    creatorAliases: Record<string, string>;
     keepCrossPosts: boolean;
     requiredAny?: string[];
     rejectAny?: string[];
     exactNameWithCityOrMention?: boolean;
+    localName?: { name: string; area: string };
+    discoveryIds?: string[];
+    focusedCoverage?: { roundupTerms: string[]; otherVenues: string[][] };
   };
 }
 
@@ -62,7 +65,7 @@ function phrase(text: string, term: string) {
   return new RegExp(`(?<![\\p{L}\\p{N}_])${escape(normalize(term))}(?![\\p{L}\\p{N}_])`, "u").test(text);
 }
 
-type PostText = { caption?: string | null; title?: string | null; mentions?: { profileHandle?: string }[] };
+type PostText = { caption?: string | null; title?: string | null; mentions?: { profileHandle?: string }[]; media?: { transcript?: string | null }[] };
 const postText = ({ caption, title }: PostText) => normalize(`${caption ?? ""} ${title ?? ""}`);
 
 function mentionsHandle(raw: PostText, text: string, handle: string) {
@@ -71,19 +74,27 @@ function mentionsHandle(raw: PostText, text: string, handle: string) {
 }
 
 export function matchesVenue(venue: Venue, raw: PostText) {
-  const { terms, city, requiredAny, rejectAny, exactNameWithCityOrMention } = venue.matching;
-  const text = postText(raw);
+  const { terms, city, requiredAny, rejectAny, exactNameWithCityOrMention, localName, focusedCoverage } = venue.matching;
+  const text = focusedCoverage
+    ? normalize([raw.caption, ...(raw.media ?? []).map(({ transcript }) => transcript)].join(" "))
+    : postText(raw);
   if (rejectAny?.some((term) => phrase(text, term))) return false;
-  const mention = mentionsHandle(raw, text, venue.handle);
-  const hasName = terms.some((term) => phrase(text, term));
+  const mention = mentionsHandle(focusedCoverage ? {} : raw, text, venue.handle);
+  const hasName = terms.some((term) => phrase(text, term)) ||
+    Boolean(localName && phrase(text, localName.name) && phrase(text, localName.area));
+  if (focusedCoverage && (focusedCoverage.roundupTerms.some((term) => phrase(text, term)) ||
+    focusedCoverage.otherVenues.filter((aliases) => aliases.some((term) =>
+      term.startsWith("@") ? mentionsHandle({}, text, term.slice(1)) : phrase(text, term))).length >= 2)) return false;
   if (requiredAny && !requiredAny.some((term) => phrase(text, term))) return false;
   if (exactNameWithCityOrMention) return Boolean(mention || (hasName && phrase(text, city)));
   return Boolean(mention || hasName);
 }
 
 export function resolveVenue(query: string) {
-  const input = normalize(query).replace(/^@/, "").replace(/\s+dubai$/, "");
-  return venues.find((venue) => venue.handle === input || venue.matching.terms.some((term) => normalize(term) === input));
+  const input = normalize(query.trim()).replace(/^@/, "");
+  const withoutCity = input.replace(/\s+dubai$/, "");
+  return venues.find((venue) => venue.handle === withoutCity ||
+    [venue.name, ...venue.matching.terms].some((term) => normalize(term) === input || normalize(term) === withoutCity));
 }
 
 export function matchesTypedQuery(query: string, raw: PostText) {
@@ -106,8 +117,8 @@ export function summarize(clips: Clip[], now: number, venue?: Venue): Receipt {
   const distinct = [...new Map(clips.map((clip) => [clip.id, clip])).values()];
   const creators = new Set(distinct.map((clip) => {
     const handle = normalize(clip.creatorHandle).replace(/^@/, "");
-    const aliases = venue?.matching.creatorAliases;
-    return aliases && Object.hasOwn(aliases, handle) ? aliases[handle] : handle;
+    const aliases: Record<string, string> = creatorAliases;
+    return Object.hasOwn(aliases, handle) ? aliases[handle] : handle;
   }).filter((handle) => !venue?.matching.excludeCreators.includes(handle)));
   return {
     name: venue?.name ?? "",

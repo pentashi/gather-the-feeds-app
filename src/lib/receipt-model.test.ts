@@ -43,9 +43,38 @@ test("resolves approved typed venues and rejects other venues and irrelevant eve
   const house = resolveVenue("House of Bun Dubai")!;
   assert.equal(house.handle, "houseofbun.ae");
   assert.equal(resolveVenue("@houseofbun.ae"), house);
+  assert.equal(resolveVenue("  @HOUSEOFBUN.AE  "), house);
+  assert.equal(resolveVenue("Beach Bar & Grill (Agrabah Brunch)")?.handle, "agrabahbrunchdubai");
   assert.equal(matchesTypedQuery("House of Bun", { caption: "Just a burger in Dubai" }), false);
   assert.equal(matchesVenue(house, { mentions: [{ profileHandle: house.handle }] }), true);
   const koncrete = resolveVenue("Koncrete")!;
   assert.equal(matchesVenue(koncrete, { caption: "NikeSKIMS pop-up at Koncrete Jumeirah" }), false);
   assert.equal(matchesVenue(koncrete, { caption: "Matcha at @koncretespace from Time Out Dubai" }), true);
+});
+
+test("matches the localized FLIP shorthand without accepting FLIP on its own", () => {
+  const flip = resolveVenue("FLIP Smash Burgers")!;
+  assert(matchesVenue(flip, { caption: "Must Try Wagyu Smash Burgers 📍Flip , Al Mizhar , Dubai" }));
+  assert(!matchesVenue(flip, { caption: "Flip your burgers on the grill in Dubai" }));
+});
+
+test("requires focused caption or transcript evidence for Maxzi", () => {
+  const maxzi = resolveVenue("Maxzi")!;
+  assert(matchesVenue(maxzi, { caption: "Burgers and steaks at Maxzi, with 11 branches in the UAE" }));
+  assert(matchesVenue(maxzi, { media: [{ transcript: "We tried the burger at @maxzithegoodfoodshop" }] }));
+  assert(!matchesVenue(maxzi, { caption: "Burgers in Dubai", mentions: [{ profileHandle: maxzi.handle }] }));
+  assert(!matchesVenue(maxzi, { caption: "Dubai Burger Championship: try a burger at Maxzi" }));
+  assert(!matchesVenue(maxzi, { caption: "Best burgers: One Life, Eleven Green and Maxzi" }));
+});
+
+test("applies creator aliases even outside the venue where they were discovered", () => {
+  const venue = resolveVenue("FLIP Smash Burgers")!;
+  const handles = ["twins.dubai", "TWINS.DUBAI.TIKTOK", "biggroove", "iambiggroove", "yasmine_says", "yasminesays"];
+  const clips: Clip[] = handles.map((creatorHandle, i) => ({
+    id: String(i), platform: "instagram", creatorHandle, views: 1,
+    postedAt: "2026-12-12", url: "", thumbnail: null,
+  }));
+  const receipt = summarize(clips, Date.parse("2026-12-12"), venue);
+  assert.equal(receipt.creatorCount, 3);
+  assert.equal(receipt.clips.length, 6);
 });

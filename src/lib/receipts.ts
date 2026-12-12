@@ -81,8 +81,8 @@ function terms(values: string[]) {
 }
 
 function venueQuery(venue: Venue) {
-  const { terms: names, city, cityTerms = [], requiredAny, localPopUp, verifiedLocalHandle } = venue.matching;
-  const name = terms([...new Set([...names, venue.handle])]);
+  const { terms: names, city, cityTerms = [], requiredAny, localName, localPopUp, verifiedLocalHandle } = venue.matching;
+  const name = terms([...new Set([...names, venue.handle, ...(localName ? [localName.name] : [])])]);
   const mentionHandles = { exactMatch: { values: [venue.handle] } };
   return {
     filters: {
@@ -125,8 +125,13 @@ async function collect(query: Parameters<typeof searchOrianeContents>[0], limit:
   const recent = await billed(query, "basic", limit, "publishedAt:desc");
   const qualifies = (row: OrianeRawVideoResult) => Boolean(row.platformId) &&
     (venue ? matchesVenue(venue, row) : matchesTypedQuery(typedQuery, row));
-  const clips = mergePosts(viral.filter(qualifies), recent.filter(qualifies))
-    .map(toClip).filter((clip) => clip !== undefined);
+  const matched = mergePosts(viral.filter(qualifies), recent.filter(qualifies));
+  const found = new Set(matched.map(({ id }) => id));
+  const missing = venue?.matching.discoveryIds?.filter((id) => !found.has(id)) ?? [];
+  const supplemental = missing.length
+    ? await billed({ filters: { id: { includes: missing } } }, "basic", missing.length)
+    : [];
+  const clips = mergePosts(matched, supplemental.filter(qualifies)).map(toClip).filter((clip) => clip !== undefined);
   const receipt = summarize(clips, Date.now(), venue);
   if (venue && (receipt.creatorCount < 2 || receipt.clips.length < 2)) return receipt;
   const ids = receipt.clips.slice(0, 3).map((clip) => clip.id);
