@@ -1,4 +1,5 @@
 import type { Clip, Receipt } from "./receipt-model";
+import { commentSummary } from "./clip-evidence";
 
 export const compareLimit = 3;
 
@@ -29,11 +30,12 @@ export interface VenueSummary extends VenueMetrics {
   creatorCount: number;
   mix: Record<Clip["platform"], number>;
   topClip?: Clip;
+  mood?: ReturnType<typeof commentSummary>["mood"];
 }
 
 export function venueSummary(receipt: Receipt, handle: string): VenueSummary {
   const { name, tag, hype, creatorCount, totalViews, latest, clips } = receipt;
   const mix = { instagram: 0, tiktok: 0, youtube: 0 };
   for (const clip of clips) mix[clip.platform]++;
-  return { name, handle, tag, hype, creatorCount, totalViews, latest, clipCount: clips.length, mix, topClip: clips[0] };
+  return { name, handle, tag, hype, creatorCount, totalViews, latest, clipCount: clips.length, mix, topClip: clips[0], mood: commentSummary(clips).mood };
 }

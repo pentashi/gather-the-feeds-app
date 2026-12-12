@@ -5,6 +5,7 @@ import { mkdir, readFile, rename, rmdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import deploymentSnapshot from "../../data/receipts-snapshot.json";
+import { clipEvidence } from "./clip-evidence";
 import { normalizeOrianeVideo, searchOrianeContents, type OrianeRawVideoResult } from "./oriane";
 import { matchesVenue, mergePosts, summarize, venues, type Category, type Clip, type Receipt, type Snapshot, type Venue } from "./receipt-model";
 import { venueSummary } from "./venue-board";
@@ -124,7 +125,7 @@ function toClip(raw: OrianeRawVideoResult): Clip | undefined {
   if (!item) return;
   return {
     id: item.id, creatorHandle: item.creatorHandle, platform: item.platform,
-    views: item.views, postedAt: item.publishedAt, url: item.url, thumbnail: null,
+    views: item.views, postedAt: item.publishedAt, url: item.url, thumbnail: null, evidence: clipEvidence(raw),
   };
 }
 
@@ -155,8 +156,13 @@ async function collect(venue: Venue) {
   const ids = receipt.clips.slice(0, 3).map((clip) => clip.id);
   if (ids.length) {
     const details = await billed({ filters: { id: { includes: ids } } }, "default", ids.length);
-    const thumbnails = new Map(details.map((row) => [row.id, thumbnail(row)]));
-    for (const clip of receipt.clips) clip.thumbnail = thumbnails.get(clip.id) ?? null;
+    const byId = new Map(details.map((row) => [row.id, row]));
+    for (const clip of receipt.clips) {
+      const detail = byId.get(clip.id);
+      if (!detail) continue;
+      clip.thumbnail = thumbnail(detail);
+      clip.evidence = { ...clip.evidence, ...clipEvidence(detail) };
+    }
   }
   return receipt;
 }

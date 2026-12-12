@@ -1,5 +1,6 @@
 import approvedSpots from "../../data/spots.json";
 import creatorAliases from "../../data/creator-aliases.json";
+import type { ClipEvidence } from "./clip-evidence";
 
 export const categories = ["matcha", "burgers", "brunch"] as const;
 export type Category = (typeof categories)[number];
@@ -14,6 +15,7 @@ export interface Clip {
   postedAt: string;
   url: string;
   thumbnail: string | null;
+  evidence?: ClipEvidence;
 }
 
 export interface Venue {

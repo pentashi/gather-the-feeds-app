@@ -35,7 +35,14 @@ export interface OrianeRawVideoResult {
   caption: string | null;
   title: string | null;
   mentions?: { profileHandle?: string }[];
-  media: { type: "image" | "video"; transcript: string | null }[];
+  commentsCount?: number | null;
+  commentsGlobalSentimentPolarity?: number | null;
+  commentsGlobalSentimentPolarityConfidence?: number | null;
+  media: {
+    type: "image" | "video";
+    transcript: string | null;
+    transcriptChunks?: { text: string; startSeconds: number }[] | null;
+  }[];
 }
 
 const searchEndpoint = "https://connect.oriane.xyz/rest/contents/search";

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import deploymentSnapshot from "../../data/receipts-snapshot.json";
+import { clipEvidence, commentSummary, excerptLink, extractExcerpt } from "./clip-evidence";
 import { classifyTypedQuery, cleanQuery, matchesVenue, mergePosts, resolveVenue, summarize, venues, type Clip } from "./receipt-model";
 import { sinceSaved, toggleCompared, venueSummary } from "./venue-board";
 
@@ -13,11 +14,38 @@ test("bundles public clip metadata for every approved venue without ledger or se
     const receipt = summarize(snapshot.clips, snapshot.fetchedAt, venue);
     assert(receipt.clips.length >= 2 && receipt.creatorCount >= 2, venue.name);
     for (const clip of snapshot.clips) {
-      assert.deepEqual(Object.keys(clip).sort(), ["creatorHandle", "id", "platform", "postedAt", "thumbnail", "url", "views"]);
+      const { evidence, ...metadata } = clip;
+      assert.deepEqual(Object.keys(metadata).sort(), ["creatorHandle", "id", "platform", "postedAt", "thumbnail", "url", "views"]);
+      if (evidence) assert(Object.keys(evidence).every(key => ["quote", "caption", "comments", "commentPolarity"].includes(key)));
       assert.equal(new URL(clip.url).hostname, `www.${clip.platform}.com`);
       if (clip.thumbnail) assert.equal(new URL(clip.thumbnail).hostname, "social-catalog-static.oriane.xyz");
     }
   }
+});
+
+test("quotes are verbatim, prefer timestamped transcript, and skip tag-only and contact lines", () => {
+  assert.equal(extractExcerpt("@example #Dubai 🍔", "Caption"), undefined);
+  assert.equal(extractExcerpt("Email us at venue@example.com for reservations.", "Caption"), undefined);
+  assert.equal(extractExcerpt("Call +971 50 123 4567 to book.", "Caption"), undefined);
+  const evidence = clipEvidence({
+    caption: "#Dubai 🍔\nThe burger was excellent. The line was long.",
+    media: [{ transcript: "The line was long.", transcriptChunks: [{ text: "The burger was excellent. The line was long.", startSeconds: 13.6 }] }],
+  });
+  assert.deepEqual(evidence?.quote, { text: "The burger was excellent.", source: "Transcript", seconds: 13.6, truncated: true });
+  assert.equal(evidence?.caption?.text, "The burger was excellent.");
+  assert.equal(excerptLink("https://www.youtube.com/shorts/abcdefghijk", "youtube", evidence!.quote!), "https://www.youtube.com/watch?v=abcdefghijk&t=13");
+  assert.deepEqual(clipEvidence({ caption: "The line was long." })?.quote, { text: "The line was long.", source: "Caption", truncated: false });
+});
+
+test("comment counts distinguish missing from zero and mood excludes unscored clips", () => {
+  const clips = [
+    clipEvidence({ commentsCount: 0, commentsGlobalSentimentPolarity: 0, commentsGlobalSentimentPolarityConfidence: 0 }),
+    clipEvidence({ commentsCount: 12, commentsGlobalSentimentPolarity: .4, commentsGlobalSentimentPolarityConfidence: .9 }),
+    clipEvidence({ commentsGlobalSentimentPolarity: -.3, commentsGlobalSentimentPolarityConfidence: .8 }),
+    undefined,
+  ].map(evidence => ({ evidence }));
+  assert.deepEqual(commentSummary(clips), { comments: { total: 12, counted: 2 }, mood: { percent: 50, scored: 2 } });
+  assert.deepEqual(commentSummary(clips.slice(0, 1)), { comments: { total: 0, counted: 1 }, mood: undefined });
 });
 
 test("uses the approved seed and its matching exceptions", () => {

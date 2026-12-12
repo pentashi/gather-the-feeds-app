@@ -21,6 +21,11 @@ async function Comparison({ searchParams }: Pick<PageProps<"/compare">, "searchP
     { label: "Last posted", values: spots.map((spot) => spot.latest ? date.format(new Date(spot.latest)) : "—") },
     { label: "Platform mix", values: spots.map(({ mix }) =>
       `${mix.instagram} IG · ${mix.tiktok} TikTok${mix.youtube > 0 ? ` · ${mix.youtube} YouTube` : ""}`) },
+    ...(spots.some(({ mood }) => mood) ? [{
+      label: "Crowd mood",
+      values: spots.map(({ mood, clipCount }) => mood
+        ? `${mood.percent}% positive clips · Oriane comment sentiment (${mood.scored}/${clipCount} scored)` : "—"),
+    }] : []),
     { label: "Top clip", values: spots.map(({ topClip }) => topClip ? <ul key={topClip.id}><ClipLine clip={topClip} /></ul> : "No cached clips") },
   ];
   return <div className="comparison-scroll" tabIndex={0} aria-label="Venue comparison table">

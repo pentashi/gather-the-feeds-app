@@ -219,6 +219,11 @@
 .receipt-stats dt, .evidence-heading { color: var(--receipt-muted); font-size: 9px; font-weight: 750; letter-spacing: .08em; }
 .receipt-stats dd { font-size: clamp(13px, 2.3vw, 18px); font-weight: 750; }
 .evidence-heading { margin-bottom: 2px; }
+.creator-quote { margin: 0 0 10px; padding: 10px; border-inline-start: 2px solid var(--receipt-accent); background: var(--receipt-wash); overflow-wrap: anywhere; }
+.creator-quote blockquote { margin: 4px 0; font-size: 14px; line-height: 1.4; }
+.creator-quote figcaption a:hover { text-decoration: underline; }
+.comment-evidence { margin: 0 0 10px; font-size: 11px; color: var(--receipt-muted); }
+.comment-evidence strong { color: var(--foreground); }
 .clip-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 51px; border-bottom: 1px solid var(--receipt-line); }
 .clip-row:hover { background: var(--receipt-wash); }
 .clip-thumb { position: relative; display: grid; overflow: hidden; place-items: center; height: 37px; width: 37px; border-radius: 4px; }
@@ -229,6 +234,7 @@
 .clip-details { display: flex; flex-direction: column; min-width: 0; }
 .clip-details strong { font-size: 13px; overflow-wrap: anywhere; }
 .clip-details > span { font-size: 10px; color: var(--receipt-muted); }
+.clip-details > .clip-excerpt { margin: 3px 0 6px; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
 .more-clips { font-size: 11px; color: var(--receipt-accent); }
 .more-clips summary { cursor: pointer; padding-top: 9px; }
 .results-empty, .results-notice { color: var(--receipt-muted); padding: 18px; background: var(--receipt-paper); border: 1px dashed var(--receipt-line); }
