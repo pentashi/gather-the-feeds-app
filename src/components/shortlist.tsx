@@ -29,7 +29,7 @@ export function SaveButton({ venue }: { venue: Omit<SavedVenue, "savedAt"> }) {
 
 export function ShortlistLink() {
   const count = useVenueList<SavedVenue>(key).length;
-  return <Link href="/shortlist" className="board-back"><Bookmark size={16} /> Shortlist{count > 0 && <span className="rank-chip">{count}</span>}</Link>;
+  return <Link href="/shortlist" className="board-back"><Bookmark size={16} /><span className="shortlist-label">Shortlist</span>{count > 0 && <span className="rank-chip">{count}</span>}</Link>;
 }
 
 export function ShortlistCards({ current }: { current: VenueSummary[] }) {

@@ -282,3 +282,8 @@
   .receipt-grid { grid-template-columns: minmax(0, 1fr); }
   .receipt-card { padding: 14px; }
 }
+@media (max-width: 420px) {
+  .header-row { width: calc(100% - 1.5rem); gap: 8px; }
+  .header-actions [aria-label="Color theme"] button { width: 36px; height: 44px; }
+  .shortlist-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
