@@ -32,7 +32,8 @@
         "lex.chessclub"
       ],
       "creatorAliases": {},
-      "keepCrossPosts": true
+      "keepCrossPosts": true,
+      "rejectAny": ["NikeSKIMS", "Nike SKIMS"]
     }
   },
   {
@@ -45,6 +46,7 @@
         "mr jade"
       ],
       "city": "Dubai",
+      "verifiedLocalHandle": true,
       "excludeCreators": [
         "mrjadecoffee"
       ],

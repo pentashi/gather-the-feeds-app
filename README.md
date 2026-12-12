@@ -26,7 +26,10 @@ server writes normalized snapshots, lookup counters and its credit ledger to
 `.receipts-cache/` (or `RECEIPTS_CACHE_DIR`). Run the pre-warm script and the
 app with the same persistent, writable directory. The six-hour cache is refreshed
 on a category visit or explicit typed lookup after expiry. Warm reads incur
-no credits. A successful response reconciles the reserved request cost against
+no credits. Each venue merges the top 20 most-viewed and 20 most-recent basic
+results, deduped by platform and native post ID; only the top three matched clips
+use default projection. Approved venue searches reuse that cache.
+A successful response reconciles the reserved request cost against
 Oriane's reported credits; an ambiguous failure keeps the reservation.
 Use one shared cache directory for all processes spending against the 4,700
 credit cap. If a process is terminated mid-write, verify it is no longer running

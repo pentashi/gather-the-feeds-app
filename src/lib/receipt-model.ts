@@ -26,11 +26,13 @@ export interface Venue {
     city: string;
     cityTerms?: string[];
     localPopUp?: { starts: string; ends: string };
+    verifiedLocalHandle?: boolean;
     cacheRevision?: string;
     excludeCreators: string[];
     creatorAliases: Record<string, string>;
     keepCrossPosts: boolean;
     requiredAny?: string[];
+    rejectAny?: string[];
     exactNameWithCityOrMention?: boolean;
   };
 }
@@ -60,18 +62,44 @@ function phrase(text: string, term: string) {
   return new RegExp(`(?<![\\p{L}\\p{N}_])${escape(normalize(term))}(?![\\p{L}\\p{N}_])`, "u").test(text);
 }
 
-export function matchesVenue(
-  venue: Venue,
-  raw: { caption?: string | null; title?: string | null; mentions?: { profileHandle?: string }[] },
-) {
-  const { terms, city, requiredAny, exactNameWithCityOrMention } = venue.matching;
-  const text = normalize(`${raw.caption ?? ""} ${raw.title ?? ""}`);
-  const mention = raw.mentions?.some((entry) => normalize(entry.profileHandle ?? "").replace(/^@/, "") === venue.handle)
-    || new RegExp(`(?<![\\w.])@${escape(venue.handle)}(?![\\w]|\\.[\\w]|-[\\w])`, "u").test(text);
+type PostText = { caption?: string | null; title?: string | null; mentions?: { profileHandle?: string }[] };
+const postText = ({ caption, title }: PostText) => normalize(`${caption ?? ""} ${title ?? ""}`);
+
+function mentionsHandle(raw: PostText, text: string, handle: string) {
+  return Boolean(raw.mentions?.some((entry) => normalize(entry.profileHandle ?? "").replace(/^@/, "") === handle)
+    || new RegExp(`(?<![\\w.])@${escape(handle)}(?![\\w]|\\.[\\w]|-[\\w])`, "u").test(text));
+}
+
+export function matchesVenue(venue: Venue, raw: PostText) {
+  const { terms, city, requiredAny, rejectAny, exactNameWithCityOrMention } = venue.matching;
+  const text = postText(raw);
+  if (rejectAny?.some((term) => phrase(text, term))) return false;
+  const mention = mentionsHandle(raw, text, venue.handle);
   const hasName = terms.some((term) => phrase(text, term));
   if (requiredAny && !requiredAny.some((term) => phrase(text, term))) return false;
   if (exactNameWithCityOrMention) return Boolean(mention || (hasName && phrase(text, city)));
   return Boolean(mention || hasName);
+}
+
+export function resolveVenue(query: string) {
+  const input = normalize(query).replace(/^@/, "").replace(/\s+dubai$/, "");
+  return venues.find((venue) => venue.handle === input || venue.matching.terms.some((term) => normalize(term) === input));
+}
+
+export function matchesTypedQuery(query: string, raw: PostText) {
+  const text = postText(raw);
+  const name = normalize(query).replace(/^@/, "").replace(/\s+dubai$/, "");
+  return Boolean(name && (phrase(text, name) || mentionsHandle(raw, text, name)));
+}
+
+export function mergePosts<T extends { platform: string; platformId: string }>(first: T[], second: T[]) {
+  const seen = new Set<string>();
+  return [...first, ...second].filter(({ platform, platformId }) => {
+    const key = `${platform}:${platformId}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 export function summarize(clips: Clip[], now: number, venue?: Venue): Receipt {

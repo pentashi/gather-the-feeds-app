@@ -5,7 +5,7 @@ import { mkdir, readFile, rename, rmdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { normalizeOrianeVideo, searchOrianeContents, type OrianeRawVideoResult } from "./oriane";
-import { matchesVenue, summarize, venues, type Category, type Clip, type Receipt, type Snapshot, type Venue } from "./receipt-model";
+import { matchesTypedQuery, matchesVenue, mergePosts, resolveVenue, summarize, venues, type Category, type Clip, type Receipt, type Snapshot, type Venue } from "./receipt-model";
 
 const ttl = 6 * 60 * 60 * 1000;
 const cap = 4700;
@@ -15,7 +15,7 @@ const lockPath = join(directory, "write.lock");
 const isCode = (error: unknown, code: string) => (error as NodeJS.ErrnoException)?.code === code;
 const fresh = (entry: { fetchedAt: number } | null) => entry && Date.now() - entry.fetchedAt < ttl;
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
-const queryKey = (query: string) => "search-v1-" + hash(query.toLowerCase());
+const queryKey = (query: string) => "search-v2-" + hash(query.toLowerCase());
 
 export class DemoLimit extends Error {}
 
@@ -62,13 +62,13 @@ export async function readLedger(): Promise<Ledger> {
   return (await read<Ledger>("ledger")) ?? { spent: 0, requests: 0 };
 }
 
-async function billed(query: Parameters<typeof searchOrianeContents>[0], projection: "basic" | "default", limit: number) {
+async function billed(query: Parameters<typeof searchOrianeContents>[0], projection: "basic" | "default", limit: number, sort?: Parameters<typeof searchOrianeContents>[3]) {
   if (!process.env.ORIANE_API_KEY?.trim()) throw new Error("Oriane key unavailable.");
   const ledger = await readLedger();
   const reserved = limit * (projection === "basic" ? 2 : 24);
   if (ledger.spent + reserved > cap) throw new DemoLimit("Credit cap reached.");
   await save("ledger", { spent: ledger.spent + reserved, requests: ledger.requests + 1 });
-  const { rows, credits } = await searchOrianeContents(query, projection, limit);
+  const { rows, credits } = await searchOrianeContents(query, projection, limit, sort);
   if (typeof credits === "number" && Number.isSafeInteger(credits) && credits >= 0) {
     await save("ledger", { spent: ledger.spent + credits, requests: ledger.requests + 1 });
   }
@@ -81,7 +81,7 @@ function terms(values: string[]) {
 }
 
 function venueQuery(venue: Venue) {
-  const { terms: names, city, cityTerms = [], requiredAny, localPopUp } = venue.matching;
+  const { terms: names, city, cityTerms = [], requiredAny, localPopUp, verifiedLocalHandle } = venue.matching;
   const name = terms([...new Set([...names, venue.handle])]);
   const mentionHandles = { exactMatch: { values: [venue.handle] } };
   return {
@@ -93,9 +93,9 @@ function venueQuery(venue: Venue) {
     queries: [
       { ...name, filters: { ...name.filters, mentionHandles } },
       { operator: "or" as const, filters: {
-        ...terms([city, ...cityTerms]).filters,
+        ...terms([city, ...cityTerms, ...(verifiedLocalHandle ? [`@${venue.handle}`] : [])]).filters,
         locationCity: { exactMatch: { values: [city] } },
-        ...(localPopUp ? { mentionHandles } : {}),
+        ...(localPopUp || verifiedLocalHandle ? { mentionHandles } : {}),
       } },
       ...(requiredAny ? [terms(requiredAny)] : []),
     ],
@@ -120,9 +120,12 @@ function thumbnail(raw: OrianeRawVideoResult) {
   return null;
 }
 
-async function collect(query: Parameters<typeof searchOrianeContents>[0], limit: number, venue?: Venue) {
-  const raw = await billed(query, "basic", limit);
-  const clips = raw.filter((row) => !venue || matchesVenue(venue, row))
+async function collect(query: Parameters<typeof searchOrianeContents>[0], limit: number, venue?: Venue, typedQuery = "") {
+  const viral = await billed(query, "basic", limit, "viewsCount:desc");
+  const recent = await billed(query, "basic", limit, "publishedAt:desc");
+  const qualifies = (row: OrianeRawVideoResult) => Boolean(row.platformId) &&
+    (venue ? matchesVenue(venue, row) : matchesTypedQuery(typedQuery, row));
+  const clips = mergePosts(viral.filter(qualifies), recent.filter(qualifies))
     .map(toClip).filter((clip) => clip !== undefined);
   const receipt = summarize(clips, Date.now(), venue);
   if (venue && (receipt.creatorCount < 2 || receipt.clips.length < 2)) return receipt;
@@ -137,9 +140,13 @@ async function collect(query: Parameters<typeof searchOrianeContents>[0], limit:
 
 type Entry = { fetchedAt: number; receipt: Receipt };
 
-async function refreshVenue(venue: Venue) {
-  const key = "venue-v2-" + hash(venue.handle) +
+function venueKey(venue: Venue) {
+  return "venue-v3-" + hash(venue.handle) +
     (venue.matching.cacheRevision ? "-" + venue.matching.cacheRevision : "");
+}
+
+async function refreshVenue(venue: Venue) {
+  const key = venueKey(venue);
   const cached = await read<Entry>(key);
   if (fresh(cached)) return cached!;
   try {
@@ -170,11 +177,24 @@ export async function categorySnapshot(category: Category): Promise<Snapshot> {
 
 export const cleanQuery = (value: string) => value.trim().replace(/\s+/g, " ").slice(0, 80);
 
-export function searchSnapshot(query: string) {
+export async function searchSnapshot(query: string): Promise<Snapshot | null> {
+  const venue = resolveVenue(query);
+  if (venue) {
+    const cached = await read<Entry>(venueKey(venue));
+    return cached && {
+      fetchedAt: cached.fetchedAt,
+      receipts: cached.receipt.clips.length ? [summarize(cached.receipt.clips, Date.now(), venue)] : [],
+    };
+  }
   return read<Snapshot>(queryKey(query));
 }
 
 export async function searchWithSession(query: string, session: string) {
+  const venue = resolveVenue(query);
+  if (venue) {
+    await refreshVenue(venue);
+    return;
+  }
   if (fresh(await searchSnapshot(query))) return;
   await locked(async () => {
     if (fresh(await searchSnapshot(query))) return;
@@ -186,7 +206,7 @@ export async function searchWithSession(query: string, session: string) {
     const receipt = await collect({
       filters: { format: { includes: ["video"] } },
       queries: [{ operator: "or", filters: { caption: match, transcript: match } }, terms(["Dubai"])],
-    }, 15);
+    }, 15, undefined, query);
     const snapshot = { fetchedAt: Date.now(), receipts: receipt.clips.length ? [{ ...receipt, name: query }] : [] };
     await save(queryKey(query), snapshot);
   });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matchesVenue, summarize, venues, type Clip } from "./receipt-model";
+import { matchesTypedQuery, matchesVenue, mergePosts, resolveVenue, summarize, venues, type Clip } from "./receipt-model";
 
 test("uses the approved seed and its matching exceptions", () => {
   assert.equal(venues.length, 13);
@@ -29,4 +29,23 @@ test("keeps cross-posts, dedupes identical posts and aliases, excludes organizer
   assert.equal(receipt.totalViews, 40);
   assert.equal(receipt.hype, 20);
   assert.equal(receipt.latest, postedAt);
+});
+
+test("merges viral and recent batches by native post ID within platform", () => {
+  const viral = { platform: "instagram", platformId: "post1", id: "viral-result", viewsCount: 1_477_300 };
+  const duplicate = { ...viral, id: "recency-result" };
+  const crossPost = { ...viral, platform: "tiktok", id: "cross-post" };
+  const newPost = { ...viral, platformId: "post2", id: "recent", viewsCount: 500 };
+  assert.deepEqual(mergePosts([viral], [duplicate, newPost, crossPost]), [viral, newPost, crossPost]);
+});
+
+test("resolves approved typed venues and rejects other venues and irrelevant events", () => {
+  const house = resolveVenue("House of Bun Dubai")!;
+  assert.equal(house.handle, "houseofbun.ae");
+  assert.equal(resolveVenue("@houseofbun.ae"), house);
+  assert.equal(matchesTypedQuery("House of Bun", { caption: "Just a burger in Dubai" }), false);
+  assert.equal(matchesVenue(house, { mentions: [{ profileHandle: house.handle }] }), true);
+  const koncrete = resolveVenue("Koncrete")!;
+  assert.equal(matchesVenue(koncrete, { caption: "NikeSKIMS pop-up at Koncrete Jumeirah" }), false);
+  assert.equal(matchesVenue(koncrete, { caption: "Matcha at @koncretespace from Time Out Dubai" }), true);
 });

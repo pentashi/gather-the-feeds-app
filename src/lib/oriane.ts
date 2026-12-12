@@ -153,6 +153,7 @@ export async function searchOrianeContents(
   query: Query,
   projection: "basic" | "default",
   limit?: number,
+  sort?: "viewsCount:desc" | "publishedAt:desc",
 ) {
   const key = process.env.ORIANE_API_KEY?.trim();
   if (!key) {
@@ -164,6 +165,7 @@ export async function searchOrianeContents(
   const url = new URL(searchEndpoint);
   url.searchParams.set("projection", projection);
   if (limit !== undefined) url.searchParams.set("limit", String(limit));
+  if (sort) url.searchParams.set("sort", sort);
 
   const response = await fetch(url, {
     method: "POST",
