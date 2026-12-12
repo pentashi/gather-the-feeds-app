@@ -37,6 +37,10 @@ before removing the directory's `write.lock`; preserve `ledger.json`.
 
 Results use the list hierarchy from [Keeta](https://mobbin.com/screens/72f3f4f3-a0cc-421d-8f75-ce7e0e8153c1)
 and the itemized totals from [Snoonu](https://mobbin.com/screens/00e64379-f0ce-4a44-81cb-025f77fdec13).
+Compare follows [Trulia's side-by-side flow](https://mobbin.com/explore/flows/8be18bf9-16df-46c1-8d5b-79d8c7438c03),
+and Shortlist takes cues from [Airbnb Wishlists](https://mobbin.com/explore/flows/413b845d-b42d-41bf-9e02-75fc84b52561).
+Compare two or three approved venues from Results. Save venues to Shortlist to track changes against a saved snapshot.
+Both screens read the existing disk cache without calling Oriane; selections and saves are stored in the browser.
 
 ## Integrations
 

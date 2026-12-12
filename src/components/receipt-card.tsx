@@ -1,6 +1,7 @@
 import { ArrowUpRight, Flame } from "lucide-react";
 import { ClipThumbnail } from "./clip-thumbnail";
 import { CompareButton } from "./compare-selection";
+import { SaveButton } from "./shortlist";
 import type { Clip, Receipt } from "@/lib/receipt-model";
 
 const number = new Intl.NumberFormat("en");
@@ -36,6 +37,10 @@ export function ReceiptCard({ receipt, rank }: { receipt: Receipt; rank?: number
     {receipt.clips.length > 3 && <details className="more-clips"><summary>Show {receipt.clips.length - 3} more clips</summary>
       <ul>{receipt.clips.slice(3).map((clip) => <ClipLine key={clip.id} clip={clip} />)}</ul>
     </details>}
-    {receipt.handle && <div className="board-actions"><CompareButton handle={receipt.handle} /></div>}
+    {receipt.handle && <div className="board-actions">
+      <CompareButton handle={receipt.handle} />
+      <SaveButton venue={{ handle: receipt.handle, name: receipt.name, totalViews: receipt.totalViews,
+        clipCount: receipt.clips.length, latest: receipt.latest }} />
+    </div>}
   </article>;
 }

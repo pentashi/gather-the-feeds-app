@@ -19,8 +19,9 @@ async function Comparison({ searchParams }: Pick<PageProps<"/compare">, "searchP
     { label: "Total views", values: spots.map((spot) => number.format(spot.totalViews)) },
     { label: "Creators", values: spots.map((spot) => number.format(spot.creatorCount)) },
     { label: "Last posted", values: spots.map((spot) => spot.latest ? date.format(new Date(spot.latest)) : "—") },
-    { label: "Platform mix", values: spots.map(({ mix }) => <>{mix.instagram} IG · {mix.tiktok} TikTok{mix.youtube > 0 && <> · {mix.youtube} YouTube</>}</>) },
-    { label: "Top clip", values: spots.map(({ topClip }) => topClip ? <ul><ClipLine clip={topClip} /></ul> : "No cached clips") },
+    { label: "Platform mix", values: spots.map(({ mix }) =>
+      `${mix.instagram} IG · ${mix.tiktok} TikTok${mix.youtube > 0 ? ` · ${mix.youtube} YouTube` : ""}`) },
+    { label: "Top clip", values: spots.map(({ topClip }) => topClip ? <ul key={topClip.id}><ClipLine clip={topClip} /></ul> : "No cached clips") },
   ];
   return <div className="comparison-scroll" tabIndex={0} aria-label="Venue comparison table">
     <table className="comparison-table">

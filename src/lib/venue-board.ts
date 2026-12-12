@@ -13,6 +13,14 @@ export interface VenueMetrics {
   latest: string | null;
 }
 
+export function sinceSaved(current: VenueMetrics, saved: VenueMetrics) {
+  return {
+    views: current.totalViews - saved.totalViews,
+    clips: current.clipCount - saved.clipCount,
+    newerPost: Boolean(current.latest && (!saved.latest || Date.parse(current.latest) > Date.parse(saved.latest))),
+  };
+}
+
 export interface VenueSummary extends VenueMetrics {
   name: string;
   handle: string;

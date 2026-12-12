@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { matchesTypedQuery, matchesVenue, mergePosts, resolveVenue, summarize, venues, type Clip } from "./receipt-model";
-import { toggleCompared, venueSummary } from "./venue-board";
+import { sinceSaved, toggleCompared, venueSummary } from "./venue-board";
 
 test("uses the approved seed and its matching exceptions", () => {
   assert.equal(venues.length, 13);
@@ -97,4 +97,11 @@ test("projects top evidence and a platform mix from a cached receipt", () => {
   assert.deepEqual(summary.mix, { instagram: 1, tiktok: 2, youtube: 0 });
   assert.equal(summary.topClip?.id, "2");
   assert.equal(summary.clipCount, 3);
+});
+
+test("reports signed shortlist deltas against the saved snapshot", () => {
+  const saved = { totalViews: 1000, clipCount: 5, latest: "2026-12-10" };
+  assert.deepEqual(sinceSaved({ totalViews: 1200, clipCount: 4, latest: "2026-12-11" }, saved),
+    { views: 200, clips: -1, newerPost: true });
+  assert.deepEqual(sinceSaved(saved, saved), { views: 0, clips: 0, newerPost: false });
 });

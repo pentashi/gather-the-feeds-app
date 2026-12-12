@@ -235,6 +235,10 @@
 .results .receipt-footer { margin-top: 31px; }
 .design-credits { text-align: end; }
 .design-credits a { text-decoration: underline; text-underline-offset: 2px; }
+.header-actions { display: flex; gap: clamp(8px, 2vw, 18px); align-items: center; }
+.shortlist-card h2 a:hover { text-decoration: underline; }
+.shortlist-deltas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.shortlist-deltas li { padding: 5px 8px; border-radius: 5px; color: var(--receipt-accent); background: var(--receipt-wash); font: 700 12px var(--font-mono); }
 .board-actions { display: flex; gap: 8px; margin-top: 12px; }
 .board-button, .board-back { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 750; }
 .board-button { padding: 5px 10px; min-height: 40px; border: 1px solid var(--receipt-line); border-radius: 6px; cursor: pointer; }
