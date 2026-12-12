@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { normalizeOrianeVideo, searchOrianeContents, type OrianeRawVideoResult } from "./oriane";
 import { matchesTypedQuery, matchesVenue, mergePosts, resolveVenue, summarize, venues, type Category, type Clip, type Receipt, type Snapshot, type Venue } from "./receipt-model";
+import { venueSummary } from "./venue-board";
 
 const ttl = 6 * 60 * 60 * 1000;
 const cap = 4700;
@@ -148,6 +149,17 @@ type Entry = { fetchedAt: number; receipt: Receipt };
 function venueKey(venue: Venue) {
   return "venue-v3-" + hash(venue.handle) +
     (venue.matching.cacheRevision ? "-" + venue.matching.cacheRevision : "");
+}
+
+export async function cachedVenueSummaries(handles: string[]) {
+  const now = Date.now();
+  const summaries = await Promise.all(handles.map(async (handle) => {
+    const venue = venues.find((spot) => spot.handle === handle);
+    if (!venue) return null;
+    const entry = await read<Entry>(venueKey(venue));
+    return entry?.receipt.clips.length ? venueSummary(summarize(entry.receipt.clips, now, venue), handle) : null;
+  }));
+  return summaries.filter((entry) => entry !== null);
 }
 
 async function refreshVenue(venue: Venue) {

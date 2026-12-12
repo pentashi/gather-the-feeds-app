@@ -1,6 +1,7 @@
 import { ArrowDownRight, MapPin, ReceiptText } from "lucide-react";
 import { CategoryLinks } from "@/components/category-links";
 import { ReceiptSearch } from "@/components/receipt-search";
+import { DesignFooter } from "@/components/design-footer";
 
 export default function Home() {
   return <>
@@ -24,9 +25,6 @@ export default function Home() {
         <div className="slip-bottom"><span>SOCIAL DATA BY ORIANE</span><i aria-hidden /></div>
       </aside>
     </section>
-    <footer className="receipt-footer">
-      <span>RECEIPTS / DUBAI</span>
-      <span>Design references: Mobbin (<a href="https://mobbin.com/screens/72f3f4f3-a0cc-421d-8f75-ce7e0e8153c1"><u>Keeta</u></a>, <a href="https://mobbin.com/screens/00e64379-f0ce-4a44-81cb-025f77fdec13"><u>Snoonu</u></a>)</span>
-    </footer>
+    <DesignFooter />
   </>;
 }

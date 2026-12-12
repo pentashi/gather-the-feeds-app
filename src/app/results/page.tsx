@@ -2,6 +2,8 @@ import { Clock3, MapPin, ReceiptText } from "lucide-react";
 import { CategoryLinks } from "@/components/category-links";
 import { ReceiptCard } from "@/components/receipt-card";
 import { ReceiptSearch } from "@/components/receipt-search";
+import { CompareTray } from "@/components/compare-selection";
+import { DesignFooter } from "@/components/design-footer";
 import { isCategory, type Snapshot } from "@/lib/receipt-model";
 import { categorySnapshot, cleanQuery, DemoLimit, searchSnapshot } from "@/lib/receipts";
 
@@ -42,6 +44,7 @@ export default async function Results({ searchParams }: { searchParams: Promise<
       <div className="results-count">{snapshot!.receipts.length} {category ? (snapshot!.receipts.length === 1 ? "SPOT" : "SPOTS") : "RECEIPT"}</div>
       <div className="receipt-grid">{snapshot!.receipts.map((receipt, index) => <ReceiptCard key={receipt.handle ?? receipt.name} receipt={receipt} rank={category ? index + 1 : undefined} />)}</div>
     </> : <div className="results-empty" role="status"><ReceiptText aria-hidden /><p>{message}</p></div>}
-    <footer className="receipt-footer"><span>RECEIPTS / DUBAI</span><span>SOCIAL DATA BY ORIANE</span></footer>
+    <DesignFooter />
+    <CompareTray />
   </section>;
 }

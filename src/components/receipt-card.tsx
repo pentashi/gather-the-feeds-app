@@ -1,5 +1,6 @@
 import { ArrowUpRight, Flame } from "lucide-react";
 import { ClipThumbnail } from "./clip-thumbnail";
+import { CompareButton } from "./compare-selection";
 import type { Clip, Receipt } from "@/lib/receipt-model";
 
 const number = new Intl.NumberFormat("en");
@@ -7,7 +8,7 @@ const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "sho
 const fullDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dubai" });
 const platforms = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube" };
 
-function ClipLine({ clip }: { clip: Clip }) {
+export function ClipLine({ clip }: { clip: Clip }) {
   return <li><a className="clip-row" href={clip.url} target="_blank" rel="noreferrer">
     <ClipThumbnail platform={clip.platform} thumbnail={clip.thumbnail} />
     <span className="clip-details"><strong>@{clip.creatorHandle.replace(/^@/, "")}</strong>
@@ -35,5 +36,6 @@ export function ReceiptCard({ receipt, rank }: { receipt: Receipt; rank?: number
     {receipt.clips.length > 3 && <details className="more-clips"><summary>Show {receipt.clips.length - 3} more clips</summary>
       <ul>{receipt.clips.slice(3).map((clip) => <ClipLine key={clip.id} clip={clip} />)}</ul>
     </details>}
+    {receipt.handle && <div className="board-actions"><CompareButton handle={receipt.handle} /></div>}
   </article>;
 }

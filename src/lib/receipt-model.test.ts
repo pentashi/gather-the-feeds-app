@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { matchesTypedQuery, matchesVenue, mergePosts, resolveVenue, summarize, venues, type Clip } from "./receipt-model";
+import { toggleCompared, venueSummary } from "./venue-board";
 
 test("uses the approved seed and its matching exceptions", () => {
   assert.equal(venues.length, 13);
@@ -77,4 +78,23 @@ test("applies creator aliases even outside the venue where they were discovered"
   const receipt = summarize(clips, Date.parse("2026-12-12"), venue);
   assert.equal(receipt.creatorCount, 3);
   assert.equal(receipt.clips.length, 6);
+});
+
+test("keeps comparison selection ordered and capped at three venues", () => {
+  assert.deepEqual(toggleCompared(["a", "b"], "c"), ["a", "b", "c"]);
+  assert.deepEqual(toggleCompared(["a", "b", "c"], "d"), ["a", "b", "c"]);
+  assert.deepEqual(toggleCompared(["a", "b", "c"], "b"), ["a", "c"]);
+});
+
+test("projects top evidence and a platform mix from a cached receipt", () => {
+  const base = { creatorHandle: "creator", postedAt: "2026-12-12", url: "", thumbnail: null };
+  const clips: Clip[] = [
+    { ...base, id: "1", platform: "instagram", views: 20 },
+    { ...base, id: "2", platform: "tiktok", views: 30 },
+    { ...base, id: "3", platform: "tiktok", views: 25 },
+  ];
+  const summary = venueSummary(summarize(clips, Date.parse(base.postedAt)), "venue");
+  assert.deepEqual(summary.mix, { instagram: 1, tiktok: 2, youtube: 0 });
+  assert.equal(summary.topClip?.id, "2");
+  assert.equal(summary.clipCount, 3);
 });
