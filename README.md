@@ -25,15 +25,23 @@ for sample navigation. Run `npm test`, `npm run lint` and `npm run build`.
 server writes normalized snapshots, lookup counters and its credit ledger to
 `.receipts-cache/` (or `RECEIPTS_CACHE_DIR`). Run the pre-warm script and the
 app with the same persistent, writable directory. The six-hour cache is refreshed
-on a category visit or explicit typed lookup after expiry. Warm reads incur
+on category visits after expiry. Warm reads incur
 no credits. Each venue merges the top 20 most-viewed and 20 most-recent basic
 results, deduped by platform and native post ID; only the top three matched clips
-use default projection. Approved venue searches reuse that cache.
+use default projection. Typed search supports the three categories and approved
+venue names or handles only. It reuses the same venue cache; an approved venue
+missing from the cache can trigger one of five live lookups per session.
 A successful response reconciles the reserved request cost against
 Oriane's reported credits; an ambiguous failure keeps the reservation.
-Use one shared cache directory for all processes spending against the 4,700
-credit cap. If a process is terminated mid-write, verify it is no longer running
+Use one shared cache directory for all processes spending against the 6,060
+credit cap (4,696 already accounted for plus 60% of the 2,274-credit remaining
+wallet balance, rounded down). If a process is terminated mid-write, verify it is no longer running
 before removing the directory's `write.lock`; preserve `ledger.json`.
+
+To reset a single test session from the server shell, run
+`node --conditions=react-server --import tsx scripts/reset-receipts-session.ts <session-file-hash>`
+using the 64-character hash in its `session-<hash>.json` cache filename.
+There is no browser endpoint for resetting counters; the wallet ledger is unchanged.
 
 Results use the list hierarchy from [Keeta](https://mobbin.com/screens/72f3f4f3-a0cc-421d-8f75-ce7e0e8153c1)
 and the itemized totals from [Snoonu](https://mobbin.com/screens/00e64379-f0ce-4a44-81cb-025f77fdec13).

@@ -3,15 +3,17 @@
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { isCategory } from "@/lib/receipt-model";
-import { cleanQuery, DemoLimit, searchWithSession } from "@/lib/receipts";
+import { classifyTypedQuery, cleanQuery } from "@/lib/receipt-model";
+import { DemoLimit, searchWithSession } from "@/lib/receipts";
 
 export async function findReceipts(form: FormData) {
   const input = form.get("q");
   const query = typeof input === "string" ? cleanQuery(input) : "";
   if (!query) redirect("/");
-  const category = query.toLowerCase();
-  if (isCategory(category)) redirect(`/results?category=${category}`);
+  const target = classifyTypedQuery(query);
+  if (target.kind === "category") redirect(`/results?category=${target.category}`);
+  const params = new URLSearchParams({ q: query });
+  if (target.kind === "unsupported") redirect(`/results?${params}`);
 
   const cookie = await cookies();
   let session = cookie.get("receipts-session")?.value;
@@ -19,9 +21,8 @@ export async function findReceipts(form: FormData) {
     session = randomUUID();
     cookie.set("receipts-session", session, { httpOnly: true, sameSite: "lax", path: "/" });
   }
-  const params = new URLSearchParams({ q: query });
   try {
-    await searchWithSession(query, session);
+    await searchWithSession(target.venue, session);
   } catch (error) {
     params.set("status", error instanceof DemoLimit ? "limit" : "unavailable");
   }

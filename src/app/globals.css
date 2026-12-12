@@ -202,6 +202,8 @@
 .results-controls .receipt-search { width: min(100%, 29rem); }
 .results-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin: 33px 0 20px; }
 .results-heading h1 { font-size: clamp(3.5rem, 8vw, 6.5rem); line-height: .95; margin: 7px 0 8px; overflow-wrap: anywhere; }
+.results-heading > div { min-width: 0; max-width: 100%; }
+.results-heading .typed-heading { font-size: clamp(2.5rem, 7vw, 5rem); line-height: 1; }
 .age-badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--receipt-line); border-radius: 20px; background: var(--receipt-paper); padding: 6px 9px; color: var(--receipt-muted); font-size: 11px; white-space: nowrap; }
 .results-count { color: var(--receipt-muted); font-size: 11px; font-weight: 750; letter-spacing: .12em; border-top: 1px dashed var(--receipt-line); padding-top: 10px; margin-bottom: 10px; }
 .receipt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 27px 18px; align-items: start; }

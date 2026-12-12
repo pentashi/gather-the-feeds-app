@@ -97,10 +97,14 @@ export function resolveVenue(query: string) {
     [venue.name, ...venue.matching.terms].some((term) => normalize(term) === input || normalize(term) === withoutCity));
 }
 
-export function matchesTypedQuery(query: string, raw: PostText) {
-  const text = postText(raw);
-  const name = normalize(query).replace(/^@/, "").replace(/\s+dubai$/, "");
-  return Boolean(name && (phrase(text, name) || mentionsHandle(raw, text, name)));
+export const cleanQuery = (value: string) => value.trim().replace(/\s+/g, " ").slice(0, 80);
+
+export function classifyTypedQuery(query: string) {
+  const category = query.toLowerCase();
+  if (isCategory(category)) return { kind: "category", category } as const;
+  const venue = resolveVenue(query);
+  if (venue) return { kind: "venue", venue } as const;
+  return { kind: "unsupported" } as const;
 }
 
 export function mergePosts<T extends { platform: string; platformId: string }>(first: T[], second: T[]) {

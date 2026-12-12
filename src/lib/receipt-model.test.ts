@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matchesTypedQuery, matchesVenue, mergePosts, resolveVenue, summarize, venues, type Clip } from "./receipt-model";
+import { classifyTypedQuery, cleanQuery, matchesVenue, mergePosts, resolveVenue, summarize, venues, type Clip } from "./receipt-model";
 import { sinceSaved, toggleCompared, venueSummary } from "./venue-board";
 
 test("uses the approved seed and its matching exceptions", () => {
@@ -46,11 +46,20 @@ test("resolves approved typed venues and rejects other venues and irrelevant eve
   assert.equal(resolveVenue("@houseofbun.ae"), house);
   assert.equal(resolveVenue("  @HOUSEOFBUN.AE  "), house);
   assert.equal(resolveVenue("Beach Bar & Grill (Agrabah Brunch)")?.handle, "agrabahbrunchdubai");
-  assert.equal(matchesTypedQuery("House of Bun", { caption: "Just a burger in Dubai" }), false);
+  assert.equal(matchesVenue(house, { caption: "Just a burger in Dubai" }), false);
   assert.equal(matchesVenue(house, { mentions: [{ profileHandle: house.handle }] }), true);
   const koncrete = resolveVenue("Koncrete")!;
   assert.equal(matchesVenue(koncrete, { caption: "NikeSKIMS pop-up at Koncrete Jumeirah" }), false);
   assert.equal(matchesVenue(koncrete, { caption: "Matcha at @koncretespace from Time Out Dubai" }), true);
+});
+
+test("dispatches only supported categories and curated venue searches", () => {
+  assert.deepEqual(classifyTypedQuery(cleanQuery(" Outdoor  workout ")), { kind: "unsupported" });
+  assert.deepEqual(classifyTypedQuery("best burgers in Dubai"), { kind: "unsupported" });
+  assert.deepEqual(classifyTypedQuery("@unverified.cafe"), { kind: "unsupported" });
+  assert.deepEqual(classifyTypedQuery(cleanQuery(" BURGERS ")), { kind: "category", category: "burgers" });
+  assert.deepEqual(classifyTypedQuery("@HOUSEOFBUN.AE"), { kind: "venue", venue: resolveVenue("House of Bun") });
+  assert.equal(cleanQuery("outdoor workout"), "outdoor workout");
 });
 
 test("matches the localized FLIP shorthand without accepting FLIP on its own", () => {

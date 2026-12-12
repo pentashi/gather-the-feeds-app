@@ -5,18 +5,17 @@ import { mkdir, readFile, rename, rmdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { normalizeOrianeVideo, searchOrianeContents, type OrianeRawVideoResult } from "./oriane";
-import { matchesTypedQuery, matchesVenue, mergePosts, resolveVenue, summarize, venues, type Category, type Clip, type Receipt, type Snapshot, type Venue } from "./receipt-model";
+import { matchesVenue, mergePosts, summarize, venues, type Category, type Clip, type Receipt, type Snapshot, type Venue } from "./receipt-model";
 import { venueSummary } from "./venue-board";
 
 const ttl = 6 * 60 * 60 * 1000;
-const cap = 4700;
+export const creditCap = 6060;
 const sessionCap = 5;
 const directory = resolve(/* turbopackIgnore: true */ process.env.RECEIPTS_CACHE_DIR ?? ".receipts-cache");
 const lockPath = join(directory, "write.lock");
 const isCode = (error: unknown, code: string) => (error as NodeJS.ErrnoException)?.code === code;
 const fresh = (entry: { fetchedAt: number } | null) => entry && Date.now() - entry.fetchedAt < ttl;
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
-const queryKey = (query: string) => "search-v2-" + hash(query.toLowerCase());
 
 export class DemoLimit extends Error {}
 
@@ -63,11 +62,26 @@ export async function readLedger(): Promise<Ledger> {
   return (await read<Ledger>("ledger")) ?? { spent: 0, requests: 0 };
 }
 
+function checkBudget(spent: number, reserved: number) {
+  if (spent + reserved > creditCap) throw new DemoLimit("Credit cap reached.");
+}
+
+export function resetSessionCounter(digest: string) {
+  if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error("Expected the session cache filename’s 64-character hash.");
+  return locked(async () => {
+    const key = "session-" + digest;
+    const previous = await read<number>(key);
+    if (previous === null) throw new Error("Session counter not found.");
+    await save(key, 0);
+    return previous;
+  });
+}
+
 async function billed(query: Parameters<typeof searchOrianeContents>[0], projection: "basic" | "default", limit: number, sort?: Parameters<typeof searchOrianeContents>[3]) {
   if (!process.env.ORIANE_API_KEY?.trim()) throw new Error("Oriane key unavailable.");
   const ledger = await readLedger();
   const reserved = limit * (projection === "basic" ? 2 : 24);
-  if (ledger.spent + reserved > cap) throw new DemoLimit("Credit cap reached.");
+  checkBudget(ledger.spent, reserved);
   await save("ledger", { spent: ledger.spent + reserved, requests: ledger.requests + 1 });
   const { rows, credits } = await searchOrianeContents(query, projection, limit, sort);
   if (typeof credits === "number" && Number.isSafeInteger(credits) && credits >= 0) {
@@ -121,20 +135,22 @@ function thumbnail(raw: OrianeRawVideoResult) {
   return null;
 }
 
-async function collect(query: Parameters<typeof searchOrianeContents>[0], limit: number, venue?: Venue, typedQuery = "") {
-  const viral = await billed(query, "basic", limit, "viewsCount:desc");
-  const recent = await billed(query, "basic", limit, "publishedAt:desc");
-  const qualifies = (row: OrianeRawVideoResult) => Boolean(row.platformId) &&
-    (venue ? matchesVenue(venue, row) : matchesTypedQuery(typedQuery, row));
+const venueSearchLimit = 20;
+
+async function collect(venue: Venue) {
+  const query = venueQuery(venue);
+  const viral = await billed(query, "basic", venueSearchLimit, "viewsCount:desc");
+  const recent = await billed(query, "basic", venueSearchLimit, "publishedAt:desc");
+  const qualifies = (row: OrianeRawVideoResult) => Boolean(row.platformId) && matchesVenue(venue, row);
   const matched = mergePosts(viral.filter(qualifies), recent.filter(qualifies));
   const found = new Set(matched.map(({ id }) => id));
-  const missing = venue?.matching.discoveryIds?.filter((id) => !found.has(id)) ?? [];
+  const missing = venue.matching.discoveryIds?.filter((id) => !found.has(id)) ?? [];
   const supplemental = missing.length
     ? await billed({ filters: { id: { includes: missing } } }, "basic", missing.length)
     : [];
   const clips = mergePosts(matched, supplemental.filter(qualifies)).map(toClip).filter((clip) => clip !== undefined);
   const receipt = summarize(clips, Date.now(), venue);
-  if (venue && (receipt.creatorCount < 2 || receipt.clips.length < 2)) return receipt;
+  if (receipt.creatorCount < 2 || receipt.clips.length < 2) return receipt;
   const ids = receipt.clips.slice(0, 3).map((clip) => clip.id);
   if (ids.length) {
     const details = await billed({ filters: { id: { includes: ids } } }, "default", ids.length);
@@ -162,15 +178,22 @@ export async function cachedVenueSummaries(handles: string[]) {
   return summaries.filter((entry) => entry !== null);
 }
 
-async function refreshVenue(venue: Venue) {
+async function refreshVenue(venue: Venue, session?: string) {
   const key = venueKey(venue);
   const cached = await read<Entry>(key);
-  if (fresh(cached)) return cached!;
+  if (cached && (session || fresh(cached))) return cached;
   try {
     return await locked(async () => {
       const latest = await read<Entry>(key);
-      if (fresh(latest)) return latest!;
-      const receipt = await collect(venueQuery(venue), 20, venue);
+      if (latest && (session || fresh(latest))) return latest;
+      if (session) {
+        const sessionKey = "session-" + hash(session);
+        const count = (await read<number>(sessionKey)) ?? 0;
+        if (count >= sessionCap) throw new DemoLimit("Session cap reached.");
+        checkBudget((await readLedger()).spent, venueSearchLimit * 2);
+        await save(sessionKey, count + 1);
+      }
+      const receipt = await collect(venue);
       const entry = { fetchedAt: Date.now(), receipt };
       await save(key, entry);
       return entry;
@@ -192,39 +215,14 @@ export async function categorySnapshot(category: Category): Promise<Snapshot> {
   return { fetchedAt: Math.min(...entries.map((entry) => entry.fetchedAt)), receipts };
 }
 
-export const cleanQuery = (value: string) => value.trim().replace(/\s+/g, " ").slice(0, 80);
-
-export async function searchSnapshot(query: string): Promise<Snapshot | null> {
-  const venue = resolveVenue(query);
-  if (venue) {
-    const cached = await read<Entry>(venueKey(venue));
-    return cached && {
-      fetchedAt: cached.fetchedAt,
-      receipts: cached.receipt.clips.length ? [summarize(cached.receipt.clips, Date.now(), venue)] : [],
-    };
-  }
-  return read<Snapshot>(queryKey(query));
+export async function searchSnapshot(venue: Venue): Promise<Snapshot | null> {
+  const cached = await read<Entry>(venueKey(venue));
+  return cached && {
+    fetchedAt: cached.fetchedAt,
+    receipts: cached.receipt.clips.length ? [summarize(cached.receipt.clips, Date.now(), venue)] : [],
+  };
 }
 
-export async function searchWithSession(query: string, session: string) {
-  const venue = resolveVenue(query);
-  if (venue) {
-    await refreshVenue(venue);
-    return;
-  }
-  if (fresh(await searchSnapshot(query))) return;
-  await locked(async () => {
-    if (fresh(await searchSnapshot(query))) return;
-    const key = "session-" + hash(session);
-    const count = (await read<number>(key)) ?? 0;
-    if (count >= sessionCap) throw new DemoLimit("Session cap reached.");
-    await save(key, count + 1);
-    const match = { includesFuzzy: { values: [query] } };
-    const receipt = await collect({
-      filters: { format: { includes: ["video"] } },
-      queries: [{ operator: "or", filters: { caption: match, transcript: match } }, terms(["Dubai"])],
-    }, 15, undefined, query);
-    const snapshot = { fetchedAt: Date.now(), receipts: receipt.clips.length ? [{ ...receipt, name: query }] : [] };
-    await save(queryKey(query), snapshot);
-  });
+export async function searchWithSession(venue: Venue, session: string) {
+  await refreshVenue(venue, session);
 }

@@ -1,5 +1,5 @@
 import { categories } from "../src/lib/receipt-model";
-import { categorySnapshot, readLedger } from "../src/lib/receipts";
+import { categorySnapshot, creditCap, readLedger } from "../src/lib/receipts";
 import { loadEnvFile } from "node:process";
 
 try {
@@ -15,7 +15,7 @@ async function main() {
     console.log(`${category}: ${receipts.length} eligible · ${receipts.map((receipt) => `${receipt.name} (${receipt.clips.length})`).join(", ")}`);
   }
   const after = await readLedger();
-  console.log(`${after.spent - before.spent} Oriane credits used; ${after.requests - before.requests} requests; ledger ${after.spent}/4700`);
+  console.log(`${after.spent - before.spent} Oriane credits used; ${after.requests - before.requests} requests; ledger ${after.spent}/${creditCap}`);
 }
 
 main().catch((error) => {

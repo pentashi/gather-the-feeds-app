@@ -4,8 +4,8 @@ import { ReceiptCard } from "@/components/receipt-card";
 import { ReceiptSearch } from "@/components/receipt-search";
 import { CompareTray } from "@/components/compare-selection";
 import { DesignFooter } from "@/components/design-footer";
-import { isCategory, type Snapshot } from "@/lib/receipt-model";
-import { categorySnapshot, cleanQuery, DemoLimit, searchSnapshot } from "@/lib/receipts";
+import { classifyTypedQuery, cleanQuery, isCategory, type Snapshot } from "@/lib/receipt-model";
+import { categorySnapshot, DemoLimit, searchSnapshot } from "@/lib/receipts";
 
 function cacheAge(timestamp: number) {
   const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60_000));
@@ -15,17 +15,21 @@ function cacheAge(timestamp: number) {
 
 export default async function Results({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
-  const category = typeof params.category === "string" && isCategory(params.category) ? params.category : undefined;
   const query = typeof params.q === "string" ? cleanQuery(params.q) : "";
+  const target = classifyTypedQuery(query);
+  const category = typeof params.category === "string" && isCategory(params.category) ? params.category
+    : target.kind === "category" ? target.category : undefined;
+  const unsupported = Boolean(!category && query && target.kind === "unsupported");
   const title = category ? category[0].toUpperCase() + category.slice(1) : query || "Explore";
   let status = params.status;
   let snapshot: Snapshot | null = null;
   try {
-    snapshot = category ? await categorySnapshot(category) : query ? await searchSnapshot(query) : null;
+    snapshot = category ? await categorySnapshot(category) : target.kind === "venue" ? await searchSnapshot(target.venue) : null;
   } catch (error) {
     status = error instanceof DemoLimit ? "limit" : "unavailable";
   }
-  const message = status === "limit"
+  const message = unsupported ? "Receipts covers matcha, burgers and brunch in Dubai"
+    : status === "limit"
     ? "Demo limit reached. Try matcha, burgers, or brunch."
     : status === "unavailable"
       ? "Couldn’t refresh clips right now. Try again or browse a category."
@@ -35,8 +39,8 @@ export default async function Results({ searchParams }: { searchParams: Promise<
     <div className="results-controls"><ReceiptSearch key={query} query={query} /><CategoryLinks compact selected={category} /></div>
     <div className="results-heading">
       <div><div className="eyebrow"><MapPin size={14} aria-hidden /> DUBAI, UAE <span /> {category ? "RANKED BY HYPE" : "VENUE SEARCH"}</div>
-        <h1>{title}</h1>
-        <p>{category ? "Recent views count more. Open a receipt to see the original posts." : "Original posts and creator data from Oriane."}</p></div>
+        <h1 className={query && !category ? "typed-heading" : undefined}>{title}</h1>
+        {!unsupported && <p>{category ? "Recent views count more. Open a receipt to see the original posts." : "Original posts and creator data from Oriane."}</p>}</div>
       {snapshot && <span className="age-badge"><Clock3 size={14} aria-hidden /> Cached {cacheAge(snapshot.fetchedAt)}</span>}
     </div>
     {(snapshot?.receipts.length ?? 0) > 0 ? <>
