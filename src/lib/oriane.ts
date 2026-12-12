@@ -19,10 +19,21 @@ export interface OrianeRawVideoResult {
   profileHandle: string;
   profileDisplayName: string | null;
   format: "image" | "video" | "carousel" | null;
+  platformType:
+    | "image"
+    | "carousel_album"
+    | "reel"
+    | "photo"
+    | "video"
+    | "short"
+    | "live"
+    | "post"
+    | null;
   viewsCount: number | null;
   publishedAt: string;
   thumbnailMediaUrl: string | null;
   caption: string | null;
+  title: string | null;
   media: { type: "image" | "video"; transcript: string | null }[];
 }
 
@@ -40,8 +51,15 @@ function videoUrl(
   platform: SocialVideoItem["platform"],
   platformId: string,
   handle: string,
+  platformType?: OrianeRawVideoResult["platformType"],
 ): string | undefined {
   switch (platform) {
+    case "instagram":
+      if (/^[\w-]+$/.test(platformId)) {
+        const path = platformType === "reel" ? "reel" : "p";
+        return `https://www.instagram.com/${path}/${platformId}/`;
+      }
+      break;
     case "tiktok": {
       const username = handle.replace(/^@/, "");
       if (/^[\w.]+$/.test(username) && /^\d+$/.test(platformId)) {
@@ -51,7 +69,9 @@ function videoUrl(
     }
     case "youtube":
       if (/^[\w-]{11}$/.test(platformId)) {
-        return `https://www.youtube.com/watch?v=${platformId}`;
+        return platformType === "short"
+          ? `https://www.youtube.com/shorts/${platformId}`
+          : `https://www.youtube.com/watch?v=${platformId}`;
       }
       break;
   }
@@ -82,7 +102,7 @@ export function normalizeOrianeVideo(
     return;
   }
 
-  const url = videoUrl(platform, platformId, creatorHandle);
+  const url = videoUrl(platform, platformId, creatorHandle, raw.platformType);
   if (!url) return;
 
   const transcript = Array.isArray(media)
@@ -102,7 +122,7 @@ export function normalizeOrianeVideo(
     publishedAt,
     url,
     thumbnailUrl: nonBlank(raw.thumbnailMediaUrl),
-    captionOrTranscript: nonBlank(raw.caption) ?? transcript,
+    captionOrTranscript: nonBlank(raw.caption) ?? nonBlank(raw.title) ?? transcript,
   };
 }
 

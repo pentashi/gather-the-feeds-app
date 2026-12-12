@@ -24,8 +24,6 @@ Open [localhost:3000](http://localhost:3000). Run `npm run lint` and
 - The server-side Oriane service uses the [REST content search API](https://connect.oriane.xyz/rest/docs).
   With `ORIANE_API_KEY` set, run `npm run oriane:probe -- "Dubai matcha"`
   to print the raw response and normalized items from a one-result query.
-  Search responses do not include Instagram permalinks or a documented shortcode,
-  so those results are not normalized into video items.
 - [Mobbin MCP](https://api.mobbin.com/mcp) requires an authorized OAuth
   connection. Use Mobbin to find real UI flows and screens before building
   product components.
